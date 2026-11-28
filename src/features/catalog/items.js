@@ -34,7 +34,7 @@ if(er)return put(`<h1>استهلاك الخامات</h1><p class="m">${esc(er.me
 const use={};C.smat.forEach(r=>{(use[r.material_id]=use[r.material_id]||[]).push(r)});
 const sn=Object.fromEntries(C.msvc.map(x=>[x.id,x.name]));
 const L=C.mat.filter(x=>x.active&&x.product_id),O=C.mat.filter(x=>x.active&&!x.product_id);
-const row=x=>{const u=use[x.id]||[];return `<div class="row"><div><b>${esc(x.name)}</b>${x.group_name?` <span class="tag">${esc(x.group_name)}</span>`:""}
+const row=x=>{const u=use[x.id]||[];return `<div class="row"><div><b>${esc(x.name)}</b>${x.optional?` <span class="tag">اختيارية</span>`:""}${x.group_name?` <span class="tag">${esc(x.group_name)}</span>`:""}
 <div class="m">المتاح ${matFm(x.stock)} ${esc(x.unit)}${x.product_id?` · العلبة ${matFm(x.pack_size)}`:""}</div>
 <div class="m">${u.length?u.map(r=>esc(sn[r.service_id]||"؟")+" "+matFm(r.qty)).join(" · "):"مش داخل في أي خدمة"}</div></div>
 <div style="text-align:left">${mgr?`<button class="btn s" onclick="itUse(${x.id})">الاستهلاك والمجموعة</button> `:""}${cr?`<button class="btn s g" onclick="itIssue(${x.id})">صرف للمحل</button> `:""}<button class="btn s g" onclick="matLog(${x.id})">حركة</button></div></div>`};
@@ -47,13 +47,20 @@ put(`<h1>استهلاك الخامات</h1>
 // استهلاك صنف: كمية كل خدمة + المجموعة
 function itUse(mid){const m=(C.mat||[]).find(a=>a.id==mid);if(!m)return;const S=C.msvc||[],grps=[...new Set((C.mat||[]).map(a=>a.group_name).filter(Boolean))];
 itSheet("استهلاك «"+esc(m.name)+"»",`<label class="m" style="display:block">المجموعة (اختياري): نفس الاسم لكل الأنواع البديلة</label><input id="iu-g" list="iu-gl" type="text" style="width:100%" value="${esc(m.group_name||"")}" data-o="${esc(m.group_name||"")}" placeholder="مثلًا: ماسك صنفرة"><datalist id="iu-gl">${grps.map(g=>`<option value="${esc(g)}">`).join("")}</datalist>
+<label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="iu-o" ${m.optional?"checked":""} data-o="${m.optional?1:0}" onchange="$('iu-oq').style.display=this.checked?'':'none'"> خامة اختيارية (بتظهر في الكاشير والحلاق يضيفها لو استخدمها)</label>
+<div id="iu-oq" style="${m.optional?"":"display:none"}"><label class="m" style="display:block;margin-top:6px">الكمية اللي بتتخصم كل مرة (${esc(m.unit)})</label><input id="iu-oqv" type="text" inputmode="decimal" style="width:100%" value="${matFm(m.opt_qty||1)}" data-o="${matFm(m.opt_qty||1)}"></div>
+${"cost_in_commission" in m?`<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="iu-cc" ${m.cost_in_commission?"checked":""} data-o="${m.cost_in_commission?1:0}"> تكلفتها تتخصم قبل نسبة الصنايعي لما الخدمة تتباع (زي كيس الحنة مع الصبغة)</label>`:""}
 <h3 style="margin:14px 0 4px">الكمية لكل مرة الخدمة تتنفّذ (${esc(m.unit)})</h3><p class="m">سيب الخانة فاضية لو الخدمة مبتستهلكش الصنف.</p>`+
 S.map(sv=>{const r=(C.smat||[]).find(a=>a.service_id==sv.id&&a.material_id==m.id);return `<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><span style="flex:1">${esc(sv.name)}</span><input type="text" inputmode="decimal" style="width:90px" data-s="${sv.id}" data-o="${r?matFm(r.qty):""}" value="${r?matFm(r.qty):""}"></div>`}).join("")+
 `<button class="btn" style="margin-top:14px;width:100%" onclick="itUseSave(this,${m.id})">حفظ</button>`)}
 async function itUseSave(b,mid){if(b.disabled||C.itBusy)return;const ins=[...document.querySelectorAll("#sheet input[data-s]")].filter(i=>i.value.trim()!=i.dataset.o);const g=$("iu-g");const gch=g.value.trim()!=g.dataset.o;
 const jobs=[];for(const i of ins){const q=i.value.trim()===""?0:matQ(i.value);if(Number.isNaN(q)||q<0)return toast("كمية غلط");jobs.push({p_service:+i.dataset.s,p_material:mid,p_qty:q})}
-if(!jobs.length&&!gch){svcClose();return}
+const oc=$("iu-o"),oqv=$("iu-oqv"),och=(oc.checked?1:0)!=Number(oc.dataset.o)||(oc.checked&&oqv.value.trim()!=oqv.dataset.o);const oq=oc.checked?matQ(oqv.value):1;if(oc.checked&&!(oq>0))return toast("اكتب الكمية اللي بتتخصم");
+const cc=$("iu-cc"),cch=cc&&(cc.checked?1:0)!=Number(cc.dataset.o);
+if(!jobs.length&&!gch&&!och&&!cch){svcClose();return}
 C.itBusy=1;b.disabled=true;let err=null;if(gch){const r=await sb.rpc("material_set_group",{p_id:mid,p_group:g.value.trim()||null});if(r.error)err=r.error}
+if(!err&&cch){const r=await sb.rpc("material_set_cost_commission",{p_id:mid,p_on:cc.checked});if(r.error)err=r.error}
+if(!err&&och){const r=await sb.rpc("material_set_optional",{p_id:mid,p_optional:oc.checked,p_qty:oq});if(r.error)err=r.error}
 if(!err)for(const j of jobs){const r=await sb.rpc("service_material_set",j);if(r.error){err=r.error;break}}
 C.itBusy=0;b.disabled=false;if(err)return toast(itErr(err));svcClose();toast("اتحفظ ✓");V.mat()}
 
