@@ -42,7 +42,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const nf=n=>Number(Math.round(n||0)).toLocaleString("ar-EG");
 const MAIL="@staff.abu-yousef-salon.com";
 const toast=t=>{const e=document.createElement("div");e.className="toast";e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),3200)};
-const S={me:null,poll:null,idle:null,bill:{},ph:{},salon:"الصالون",ch:[],chOn:false,chL:[]};
+const S={w:{open:false,n:"",p:"",s:[]},svc:[],me:null,poll:null,idle:null,bill:{},ph:{},salon:"الصالون",ch:[],chOn:false,chL:[]};
 const waNum=ph=>{let d=String(ph||"").replace(/[٠-٩]/g,c=>"٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/\D/g,"");if(!d)return"";if(d.startsWith("00"))d=d.slice(2);if(/^01\d{9}$/.test(d))return"20"+d.slice(1);if(/^1\d{9}$/.test(d))return"20"+d;return d.length>=10?d:""};
 function wa(a,kind){const n=waNum(S.ph[a.id]);if(!n)return"";const nm=a.customer_name||"",b=S.me.full_name,cd=a.ticket_code?` (رقم ${a.ticket_code})`:"";
   const M={now:`أهلاً ${nm} 👋\nدورك دلوقتي عند ${b}${cd}. اتفضل على الكرسي.`,soon:`أهلاً ${nm} 👋\nقرّبنا على دورك عند ${b}${cd}. من فضلك خليك قريب من الصالون.`,thx:`شكرًا يا ${nm} على زيارتك ${S.salon} 🙏\nننتظرك تاني.`}[kind];
@@ -62,13 +62,13 @@ async function go(){const x=$("lc").value.trim(),p=$("lp").value;if(!x||!p)retur
   if(error){$("lg").disabled=false;return toast("الكود أو كلمة السر غلط")}
   const{data:{user}}=await sb.auth.getUser();const{data:pr}=await sb.from("profiles").select("id,full_name,role").eq("id",user.id).maybeSingle();
   if(!pr||pr.role!="barber"){await sb.auth.signOut();login();return toast("الشاشة دي للصنايعية بس")}
-  S.me=pr;touch();load();S.poll=setInterval(load,5000)}
+  S.me=pr;try{const{data:sv}=await sb.from("services").select("id,name,price").eq("active",true).order("id");S.svc=sv||[]}catch(e){S.svc=[]}touch();load();S.poll=setInterval(load,5000)}
 
 function touch(){clearTimeout(S.idle);S.idle=setTimeout(logout,60000)}
 async function logout(){clearInterval(S.poll);await sb.auth.signOut();login()}
 document.addEventListener("pointerdown",()=>{if(S.me)touch()});
 
-async function load(){if(!S.me)return;
+async function load(){if(!S.me||S.w.open)return;
   const{data,error}=await sb.rpc("my_queue");if(error)return toast(error.message);
   const L=(data||[]).filter(a=>a.status!="no_show"),cur=L.find(a=>a.status=="in_service"),q=L.filter(a=>a.status!="in_service");
   const nx=q.find(a=>a.status=="checked_in")||q.find(a=>a.called)||q[0];
@@ -79,13 +79,26 @@ async function load(){if(!S.me)return;
   try{const{data:pr}=await sb.rpc("challenge_present");S.chOn=!!(pr&&pr.on);S.chL=(pr&&pr.list)||[]}catch(e){S.chOn=false;S.chL=[]}
   draw(cur,nx,q)}
 
-function draw(cur,nx,q){drawMain(cur,nx,q);unpBox();chBox()}
+function draw(cur,nx,q){drawMain(cur,nx,q);wkBox();unpBox();chBox()}
 function drawMain(cur,nx,q){const cd=a=>esc(a.ticket_code||"#"+a.ticket_no);
   $("app").innerHTML=`<div class="bar"><b class="big">${esc(S.me.full_name)}</b><button class="btn g" style="font-size:18px;padding:10px 16px" onclick="logout()">خروج</button></div>
 <div class="box"><div class="m">على الكرسي دلوقتي</div>${cur?`<div class="big">${esc(cur.customer_name||"عميل")} <span class="tag">${cd(cur)}</span></div><div class="m">${esc(cur.services||"")}</div>${S.bill[cur.id]&&S.bill[cur.id].total!=null?`<div class="m">الحساب: <b>${nf(S.bill[cur.id].total)} ج</b></div>`:""}<button class="btn ok" onclick="act('finish_ticket',${cur.id})">خلّصت الخدمة</button><div class="row">${wa(cur,"thx")}</div>`:`<div class="m">مفيش حد على الكرسي</div>`}</div>
 <div class="box"><div class="m">العميل الجاي${q.length>1?" · و"+nf(q.length-1)+" كمان مستنيين":""}</div>${nx?`<div class="big">${esc(nx.customer_name||"عميل")} <span class="tag">${cd(nx)}</span></div><div class="m">${esc(nx.services||"")} · ${nx.status=="checked_in"?"حاضر وبينتظر":nx.called?"اتنادى"+(nx.call_count>1?" ×"+nx.call_count:"")+(nx.eta=="on_way"?" (في الطريق)":""):"لسه ما اتنادش"}</div>
 <div class="row">${nx.status=="upcoming"?`<button class="btn" onclick="act('call_ticket',${nx.id})">${nx.called?"إعادة نداء":"نادِ عليه"}</button>`:""}${nx.status=="upcoming"&&nx.called?`<button class="btn g" onclick="act('confirm_arrival',${nx.id})">وصل</button>`:""}${nx.status=="checked_in"?`<button class="btn ok" ${cur?"disabled":""} onclick="act('start_service',${nx.id})">ابدأ الخدمة</button>`:""}</div><div class="row">${wa(nx,"now")}${nx.status=="upcoming"?wa(nx,"soon"):""}</div>${cur&&nx.status=="checked_in"?`<div class="m">خلّص اللي على الكرسي الأول</div>`:""}`:`<div class="m">مفيش حد في الانتظار</div>`}</div>`}
 
+// تسجيل زبون وصل الصالون في دوري أنا بس
+function wkBox(){const b=document.createElement("div");b.className="box";
+  b.innerHTML=S.w.open?`<div class="m">➕ زبون جديد في دوري</div><input id="wn" placeholder="اسم الزبون" value="${esc(S.w.n)}" oninput="S.w.n=this.value;touch()"><input id="wp" type="tel" inputmode="numeric" placeholder="موبايل الزبون (اختياري)" value="${esc(S.w.p)}" oninput="S.w.p=this.value;touch()"><div class="m">الخدمة</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">${S.svc.map(x=>`<button class="btn ${S.w.s.includes(x.id)?"ok":"g"}" style="font-size:18px;padding:10px 14px" onclick="wkTg(${x.id})">${esc(x.name)} · ${nf(x.price)}</button>`).join("")||'<span class="m">مفيش خدمات</span>'}</div><div class="row"><button class="btn ok" onclick="wkSave()">سجّله في دوري</button><button class="btn g" onclick="wkClose()">إلغاء</button></div>`
+   :`<button class="btn" onclick="wkOpen()">➕ سجّل زبون جديد (دوري أنا)</button>`;
+  $("app").appendChild(b)}
+function wkOpen(){touch();S.w.open=true;draw0()}
+function wkClose(){S.w={open:false,n:"",p:"",s:[]};load()}
+function wkTg(id){touch();S.w.s=S.w.s.includes(id)?S.w.s.filter(x=>x!=id):[...S.w.s,id];draw0()}
+function draw0(){wkBoxOnly()}
+function wkBoxOnly(){$("app").innerHTML=`<div class="bar"><b class="big">${esc(S.me.full_name)}</b><button class="btn g" style="font-size:18px;padding:10px 16px" onclick="logout()">خروج</button></div>`;wkBox()}
+async function wkSave(){touch();const n=S.w.n.trim(),p=S.w.p.trim();if(n.length<2)return toast("اكتب اسم الزبون");if(!S.w.s.length)return toast("اختار الخدمة");
+  const{data,error}=await sb.rpc("barber_walk_in",{p_name:n,p_phone:p,p_services:S.w.s});if(error)return toast(error.message);
+  toast(data&&data.existing?"الزبون عنده تذكرة شغالة بالفعل":"اتسجّل في دورك ✓");S.w={open:false,n:"",p:"",s:[]};load()}
 // شغل خلّصته ومحدش حاسبه (الكاشير مش موجود): سجّل طريقة الدفع وابعتها للمالك يوافق عليها
 function unpBox(){const L=(S.unp||[]).filter(x=>x.req!="approved");if(!L.length)return;const b=document.createElement("div");b.className="box";
   b.innerHTML=`<div class="m">💰 شغل خلّصته ومتحاسبش — سجّله والمالك يوافق</div>`+L.map(x=>`<div class="box" style="background:#0f1218"><div class="big" style="font-size:26px">${esc(x.customer||"عميل")} <span class="tag">${esc(x.code||"")}</span></div><div class="m">${esc(x.services||"")} · <b>${nf(x.total)} ج</b></div>${x.req=="pending"?`<div class="tag" style="margin-top:6px">⏳ مستني موافقة المالك</div>`:`${x.req=="rejected"?`<div class="m" style="color:#ff8a80">⛔ اترفض — راجع المالك أو ابعته تاني</div>`:""}<div class="row"><button class="btn ok" onclick="saleSend(${x.id},'cash',${+x.total})">استلمت كاش</button><button class="btn g" onclick="saleSend(${x.id},'card',${+x.total})">كارت</button></div>`}</div>`).join("");
