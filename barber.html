@@ -74,17 +74,23 @@ async function load(){if(!S.me)return;
   const nx=q.find(a=>a.status=="checked_in")||q.find(a=>a.called)||q[0];
   try{const{data:p}=await sb.rpc("my_queue_phones");S.ph={};(p||[]).forEach(x=>S.ph[x.id]=x.phone)}catch(e){}
   if(cur&&!S.bill[cur.id]){try{const{data:b}=await sb.rpc("ticket_bill",{p_id:cur.id});S.bill[cur.id]=b||{}}catch(e){}}
+  try{const{data:u,error:ue}=await sb.rpc("barber_unpaid_tickets");S.unp=ue||!Array.isArray(u)?[]:u}catch(e){S.unp=[]}
   try{const{data:ch}=await sb.rpc("barber_challenges");S.ch=Array.isArray(ch)?ch:[]}catch(e){S.ch=[]}
   try{const{data:pr}=await sb.rpc("challenge_present");S.chOn=!!(pr&&pr.on);S.chL=(pr&&pr.list)||[]}catch(e){S.chOn=false;S.chL=[]}
   draw(cur,nx,q)}
 
-function draw(cur,nx,q){drawMain(cur,nx,q);chBox()}
+function draw(cur,nx,q){drawMain(cur,nx,q);unpBox();chBox()}
 function drawMain(cur,nx,q){const cd=a=>esc(a.ticket_code||"#"+a.ticket_no);
   $("app").innerHTML=`<div class="bar"><b class="big">${esc(S.me.full_name)}</b><button class="btn g" style="font-size:18px;padding:10px 16px" onclick="logout()">خروج</button></div>
 <div class="box"><div class="m">على الكرسي دلوقتي</div>${cur?`<div class="big">${esc(cur.customer_name||"عميل")} <span class="tag">${cd(cur)}</span></div><div class="m">${esc(cur.services||"")}</div>${S.bill[cur.id]&&S.bill[cur.id].total!=null?`<div class="m">الحساب: <b>${nf(S.bill[cur.id].total)} ج</b></div>`:""}<button class="btn ok" onclick="act('finish_ticket',${cur.id})">خلّصت الخدمة</button><div class="row">${wa(cur,"thx")}</div>`:`<div class="m">مفيش حد على الكرسي</div>`}</div>
 <div class="box"><div class="m">العميل الجاي${q.length>1?" · و"+nf(q.length-1)+" كمان مستنيين":""}</div>${nx?`<div class="big">${esc(nx.customer_name||"عميل")} <span class="tag">${cd(nx)}</span></div><div class="m">${esc(nx.services||"")} · ${nx.status=="checked_in"?"حاضر وبينتظر":nx.called?"اتنادى"+(nx.call_count>1?" ×"+nx.call_count:"")+(nx.eta=="on_way"?" (في الطريق)":""):"لسه ما اتنادش"}</div>
 <div class="row">${nx.status=="upcoming"?`<button class="btn" onclick="act('call_ticket',${nx.id})">${nx.called?"إعادة نداء":"نادِ عليه"}</button>`:""}${nx.status=="upcoming"&&nx.called?`<button class="btn g" onclick="act('confirm_arrival',${nx.id})">وصل</button>`:""}${nx.status=="checked_in"?`<button class="btn ok" ${cur?"disabled":""} onclick="act('start_service',${nx.id})">ابدأ الخدمة</button>`:""}</div><div class="row">${wa(nx,"now")}${nx.status=="upcoming"?wa(nx,"soon"):""}</div>${cur&&nx.status=="checked_in"?`<div class="m">خلّص اللي على الكرسي الأول</div>`:""}`:`<div class="m">مفيش حد في الانتظار</div>`}</div>`}
 
+// شغل خلّصته ومحدش حاسبه (الكاشير مش موجود): سجّل طريقة الدفع وابعتها للمالك يوافق عليها
+function unpBox(){const L=(S.unp||[]).filter(x=>x.req!="approved");if(!L.length)return;const b=document.createElement("div");b.className="box";
+  b.innerHTML=`<div class="m">💰 شغل خلّصته ومتحاسبش — سجّله والمالك يوافق</div>`+L.map(x=>`<div class="box" style="background:#0f1218"><div class="big" style="font-size:26px">${esc(x.customer||"عميل")} <span class="tag">${esc(x.code||"")}</span></div><div class="m">${esc(x.services||"")} · <b>${nf(x.total)} ج</b></div>${x.req=="pending"?`<div class="tag" style="margin-top:6px">⏳ مستني موافقة المالك</div>`:`${x.req=="rejected"?`<div class="m" style="color:#ff8a80">⛔ اترفض — راجع المالك أو ابعته تاني</div>`:""}<div class="row"><button class="btn ok" onclick="saleSend(${x.id},'cash',${+x.total})">استلمت كاش</button><button class="btn g" onclick="saleSend(${x.id},'card',${+x.total})">كارت</button></div>`}</div>`).join("");
+  $("app").appendChild(b)}
+async function saleSend(id,m,t){touch();if(!confirm("تسجيل "+nf(t)+" ج ("+(m=="cash"?"كاش":"كارت")+")؟ هيتبعت للمالك يوافق."))return;const{error}=await sb.rpc("barber_sale_submit",{p_appt:id,p_method:m});if(error)return toast(error.message);toast("اتبعت للمالك ⏳");load()}
 const RAR={common:"عادي",rare:"نادر",legend:"أسطوري"};
 function chBox(){if(S.chOn&&S.chL.length){const b=document.createElement("div");b.className="box";
     b.innerHTML=`<div class="m">🎯 عجلة التحدي — لفّ للعميل اللي قدامك</div>`+S.chL.map(x=>`<div class="row" style="align-items:center"><div style="flex:1"><div class="big" style="font-size:26px">${esc(x.customer||"عميل")} <span class="tag">${esc(x.ticket||"")}</span></div><div class="m">${x.current?(x.current.status=="accepted"?"عنده تحدي مقبول":"عنده تحدي مستني رد"):x.left_today>0?"مستواه: "+esc((x.level||{}).name||"مبتدئ"):"خلّص لفّات النهارده"}</div></div><button class="btn" style="flex:0 0 auto;font-size:22px;padding:14px 20px" ${x.current||x.left_today>0?"":"disabled"} onclick="chrOpen(${x.appt},'${esc(x.customer||"").replace(/'/g,"")}',true)">${x.current?"كمّل":"لفّ 🎯"}</button></div>`).join("");
