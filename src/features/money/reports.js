@@ -19,7 +19,7 @@ let h=`<h1>التقارير</h1><div class="chips">${RK.map(x=>`<button class="c
 const s=C.rs;if(s=="full")h+=`<div id="rpf"><p class="m">بنحمّل...</p></div>`;
 if(s=="sum")h+=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${kc("المبيعات",fm(T.revenue),"","rp('inv')")}${kc("صافي الربح",fm(T.profit),T.profit>=0?"var(--ok)":"var(--red)","rp('profit')")}${kc("عدد الفواتير",num(T.invoices),"","rp('inv')")}${kc("متوسط الفاتورة",fm(T.avg),"","rp('inv')")}${kc("الخصومات",fm(T.discounts),"","rp('disc')")}${kc("المصروفات",fm(T.expenses),"","rp('exp')")}</div>
 <h2>تفاصيل كل الفواتير (الأحدث فوق)</h2><div id="rpl"><p class="m">بنحمّل...</p></div>
-<h2>إزاي طلع الربح؟</h2><div class="box">${[["المبيعات",T.revenue,1],["تكلفة المنتجات المباعة",-T.cogs],["عمولات الحلاقين (بعد خصم المساعدين)",-T.commissions],["رواتب المساعدين",-(T.salaries||0)],["المكافآت",-T.bonuses],["الخصومات على الموظفين",T.deductions],["المصروفات",-T.expenses],["صافي الربح",T.profit,1]].map(r=>`<div class="tot" style="display:flex;justify-content:space-between;padding:4px 0;${r[2]?"font-weight:800":""}${PA[r[0]]?";cursor:pointer":""}"${PA[r[0]]?` role="button" onclick="${PA[r[0]]}"`:""}><span>${r[0]}${PA[r[0]]?" ›":""}</span><span>${fm(r[1])}</span></div>`).join("")}</div><div class="m" style="margin-top:6px;cursor:pointer;text-decoration:underline dotted" role="button" onclick="rp('advance')">سحب الموظفين في الفترة: ${fm(T.advances)} (بتتخصم من مستحقاتهم ومش مصروف)</div>${T.assistant_cuts?`<div class="m" style="cursor:pointer;text-decoration:underline dotted" role="button" onclick="rpSal()">حصة المحل من خدمات المساعدين في الفترة: ${fm(T.assistant_cuts)} (متحسوبة جوه المبيعات ومخصومة من عمولات الحلاقين)</div>`:""}
+<h2>إزاي طلع الربح؟</h2><div class="box">${[["المبيعات",T.revenue,1],["تكلفة المنتجات والخامات المستهلكة",-T.cogs],["عمولات الحلاقين (بعد خصم المساعدين)",-T.commissions],["رواتب المساعدين",-(T.salaries||0)],["المكافآت",-T.bonuses],["الخصومات على الموظفين",T.deductions],["المصروفات",-T.expenses],["صافي الربح",T.profit,1]].map(r=>`<div class="tot" style="display:flex;justify-content:space-between;padding:4px 0;${r[2]?"font-weight:800":""}${PA[r[0]]?";cursor:pointer":""}"${PA[r[0]]?` role="button" onclick="${PA[r[0]]}"`:""}><span>${r[0]}${PA[r[0]]?" ›":""}</span><span>${fm(r[1])}</span></div>`).join("")}</div><div class="m" style="margin-top:6px;cursor:pointer;text-decoration:underline dotted" role="button" onclick="rp('advance')">سحب الموظفين في الفترة: ${fm(T.advances)} (بتتخصم من مستحقاتهم ومش مصروف)</div>${T.assistant_cuts?`<div class="m" style="cursor:pointer;text-decoration:underline dotted" role="button" onclick="rpSal()">حصة المحل من خدمات المساعدين في الفترة: ${fm(T.assistant_cuts)} (متحسوبة جوه المبيعات ومخصومة من عمولات الحلاقين)</div>`:""}
 <h2>المبيعات يوم بيوم (اضغط على اليوم)</h2>${bars(d.by_day,x=>x.d,x=>x.t,(x,i)=>"rpDay("+i+")")}`;
 if(s=="daily")h+=`<div id="rpd"><p class="m">بنحمّل...</p></div>`;
 if(s=="due")h+=`<div id="rpu"><p class="m">بنحمّل...</p></div>`;
@@ -47,7 +47,7 @@ async function rp(k){const R=rpR(),T=(C.rd||{}).totals||{};
   if(k=="inv")return dsInv({t:"فواتير الفترة",...R});
   if(k=="disc")return dsInv({t:"الفواتير اللي عليها خصم",...R,disc:true});
   if(PAYL[k])return dsInv({t:"فواتير "+PAYL[k],...R,pay:k});
-  if(k=="profit"){const L=[["المبيعات",T.revenue,1],["تكلفة المنتجات المباعة",-T.cogs],["عمولات الحلاقين (بعد خصم المساعدين)",-T.commissions],["رواتب المساعدين",-(T.salaries||0)],["المكافآت",-T.bonuses],["الخصومات على الموظفين",T.deductions],["المصروفات",-T.expenses],["صافي الربح",T.profit,1]];
+  if(k=="profit"){const L=[["المبيعات",T.revenue,1],["تكلفة المنتجات والخامات المستهلكة",-T.cogs],["عمولات الحلاقين (بعد خصم المساعدين)",-T.commissions],["رواتب المساعدين",-(T.salaries||0)],["المكافآت",-T.bonuses],["الخصومات على الموظفين",T.deductions],["المصروفات",-T.expenses],["صافي الربح",T.profit,1]];
     return dsOpen("إزاي طلع صافي الربح",`<div class="box">${L.map(r=>dsKv(r[0],fm(r[1]||0),r[2])).join("")}</div>`)}
   if(k=="exp"){const X=C.rx||[];return dsOpen("مصروفات الفترة",X.length?`<div class="m" style="margin-bottom:8px">${X.length} بند · <b>${fm(sumOf(X,x=>x.amount))}</b></div>`+X.map(x=>dsRow(`<b>${esc(x.category)}</b>`,`${x.spent_on}${x.note?" · "+esc(x.note):""}`,`<b>${fm(x.amount)}</b>`)).join(""):dsEmpty("مفيش مصروفات في الفترة دي."))}
   if(k=="bonus"||k=="advance"||k=="deduction")return dsQ({bonus:"المكافآت",advance:"السحب (السلف)",deduction:"الخصومات"}[k]+" في الفترة",sb.from("staff_transactions").select("amount,note,created_at,profiles(full_name)").eq("kind",k).gte("created_at",R.from).lt("created_at",R.to).order("created_at",{ascending:false}),L=>`<div class="m" style="margin-bottom:8px">${L.length} حركة · <b>${fm(sumOf(L,x=>x.amount))}</b></div>`+L.map(x=>dsRow(`<b>${esc(x.profiles?.full_name||"—")}</b>`,dsT(x.created_at)+(x.note?" · "+esc(x.note):""),`<b>${fm(x.amount)}</b>`)).join(""));
@@ -66,7 +66,7 @@ async function rp(k){const R=rpR(),T=(C.rd||{}).totals||{};
 
 const ra=(js,t)=>`<a href="#" style="color:var(--gold2);text-decoration:underline dotted" onclick="${js};return false">${t}</a>`;
 
-const PA={"المبيعات":"rp('inv')","تكلفة المنتجات المباعة":"rpCogs()","عمولات الحلاقين (بعد خصم المساعدين)":"rpComm()","رواتب المساعدين":"rpSal()","المكافآت":"rp('bonus')","الخصومات على الموظفين":"rp('deduction')","المصروفات":"rp('exp')","صافي الربح":"rp('profit')"};
+const PA={"المبيعات":"rp('inv')","تكلفة المنتجات والخامات المستهلكة":"rpCogs()","عمولات الحلاقين (بعد خصم المساعدين)":"rpComm()","رواتب المساعدين":"rpSal()","المكافآت":"rp('bonus')","الخصومات على الموظفين":"rp('deduction')","المصروفات":"rp('exp')","صافي الربح":"rp('profit')"};
 
 const rpPhone=c=>dsPh()&&c&&c.phone?`<span dir="ltr">${esc(c.phone)}</span>`:"";
 
@@ -117,7 +117,7 @@ async function rpCu(i){const x=C.rd.customers.top[i],q=x.ph?sb.from("customers")
 async function rpLow(i){const x=C.rd.stock.low[i],{data:p}=await sb.from("products").select("id,name,stock,min_stock,cost,price").eq("name",x.n).limit(1),pr=(p||[])[0];if(!pr)return toast("مش لاقي المنتج");
 dsQ("حركة "+pr.name,sb.from("stock_movements").select("qty,reason,created_at").eq("product_id",pr.id).order("id",{ascending:false}).limit(100),L=>`<div class="box">${dsKv("الكمية الحالية",pr.stock)}${dsKv("الحد الأدنى",pr.min_stock)}${dsKv("التكلفة",fm(pr.cost))}${dsKv("سعر البيع",fm(pr.price))}</div>`+L.map(m=>dsRow(`<b>${esc({sale:"بيع",void:"إلغاء فاتورة",restock:"توريد",purchase:"شراء",adjust:"تعديل"}[m.reason]||m.reason)}</b>`,dsT(m.created_at),`<b style="color:${m.qty>0?"var(--ok)":"var(--red)"}">${m.qty>0?"+":""}${m.qty}</b>`)).join(""))}
 
-function rpCogs(){const P=C.rd.products||[];dsOpen("تكلفة المنتجات المباعة",P.length?P.map(x=>dsRow(`<b>${esc(x.n)}</b>`,`${x.q} قطعة · إيراد ${fm(x.t)}`,`<b>${fm(x.t-x.p)}</b>`)).join(""):dsEmpty("مفيش منتجات اتباعت في الفترة."),{list:1})}
+function rpCogs(){const P=C.rd.products||[],M=+((C.rd.totals||{}).materials)||0;dsOpen("تكلفة المنتجات والخامات المستهلكة",(M?dsRow("<b>خامات مستهلكة</b>","في الخدمات + اللي اتصرف للمحل (من استهلاك الخامات)",`<b>${fm(M)}</b>`):"")+(P.length?P.map(x=>dsRow(`<b>${esc(x.n)}</b>`,`${x.q} قطعة · إيراد ${fm(x.t)}`,`<b>${fm(x.t-x.p)}</b>`)).join(""):M?"":dsEmpty("مفيش منتجات اتباعت في الفترة.")),{list:1})}
 
 function rpComm(){const B=C.rd.barbers||[];dsOpen("عمولات الحلاقين",B.length?B.map((x,i)=>`<button class="row" style="cursor:pointer;width:100%;text-align:right" onclick="rpBar(${i})"><div><b>${esc(x.n)}</b><div class="m">${x.cuts} زبون · مبيعات ${fm(x.sales)}</div></div><b>${fm(x.comm)}</b></button>`).join(""):dsEmpty(),{list:1})}
 
@@ -190,7 +190,7 @@ function fullExp(){const f=C.fr,B=[];
   if(+f.salaries)B.push(["رواتب (حلاقين، مدير، مساعدين، كاشير)",f.salaries,"fullBand('salary')"]);
   if(+f.bonuses)B.push(["مكافآت وأجر يوم",f.bonuses,"fullBand('bonus')"]);
   if(+f.deductions)B.push(["خصومات على الموظفين (بتقلّل المصاريف)",-f.deductions,"fullBand('deduction')"]);
-  if(+f.cogs)B.push(["تكلفة المنتجات المباعة",f.cogs,null]);
+  if(+f.cogs)B.push(["تكلفة المنتجات والخامات المستهلكة",f.cogs,null]);
   (f.expense_cats||[]).forEach((x,i)=>B.push([esc(x.c)+` <span class="m">· ${num(x.n)}</span>`,x.t,`fullCat(${i})`]));
   dsOpen("المصاريف · "+fm(fullCost()),`<div class="m" style="margin-bottom:6px">كل بند اضغط عليه تشوف تفاصيله</div>`+(B.length?B.map(x=>fRow(x[0],fm(x[1]),x[2])).join(""):`<p class="m">مفيش مصاريف في الفترة دي.</p>`)+`<div class="tot" style="display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-weight:800"><span>الإجمالي</span><span>${fm(fullCost())}</span></div>`,{list:1})}
 // مستحقات الموظفين: كارت لكل موظف باقيله كام (رصيد حسابه)، وبالضغط كشف حسابه. مبتتخصمش من الدرج غير لما تتصرف فعلًا.
@@ -202,7 +202,7 @@ async function fullCat(i){const f=C.fr,x=(f.expense_cats||[])[i],[a,b]=C.rr;if(!
   const{data,error}=await fullAll(()=>sb.from("expenses").select("spent_on,note,amount,paid_from").eq("category",x.c).gte("spent_on",ymd(a)).lt("spent_on",ymd(b)).order("spent_on",{ascending:false}).order("id",{ascending:false}));
   if(error)return toast(error.message);
   dsOpen(x.c+" · "+fm(x.t),(data||[]).map(r=>fRow(`${esc(r.note||x.c)}<div class="m">${r.spent_on}${r.paid_from?" · "+({drawer:"من الدرج",owner:"من المالك",bank:"بنك"}[r.paid_from]||esc(r.paid_from)):""}</div>`,fm(r.amount))).join("")||`<p class="m">مفيش تفاصيل.</p>`,{back:1})}
-function fullProfit(){const f=C.fr,R=[["شغل المحل",f.revenue,1],["تكلفة المنتجات المباعة",-f.cogs],["عمولات الصنايعية",-f.commissions],["الرواتب",-f.salaries],["المكافآت وأجر اليوم",-f.bonuses],["الخصومات على الموظفين",f.deductions],["المصروفات",-f.expenses],["صافي الربح",f.profit,1]];
+function fullProfit(){const f=C.fr,R=[["شغل المحل",f.revenue,1],["تكلفة المنتجات والخامات المستهلكة",-f.cogs],["عمولات الصنايعية",-f.commissions],["الرواتب",-f.salaries],["المكافآت وأجر اليوم",-f.bonuses],["الخصومات على الموظفين",f.deductions],["المصروفات",-f.expenses],["صافي الربح",f.profit,1]];
   dsOpen("إزاي طلع صافي الربح؟",R.map(r=>`<div style="display:flex;justify-content:space-between;padding:6px 0;${r[2]?"font-weight:800;border-top:1px solid var(--line)":""}"><span>${r[0]}</span><span>${fm(r[1])}</span></div>`).join("")+`<div class="m" style="margin-top:8px">سحب الموظفين (سلف) مش مصروف، بتتخصم من مستحقاتهم.</div>`,{list:1})}
 // حساب صنايعي: اشتغل بكام · ليه كام · سحب كام · اتصرف له · باقيله كام + كشف الحركات
 async function fullStaff(id,from){const f=C.fr,x=(f.staff||[]).find(y=>y.id==id),[a,b]=C.rr;if(!x)return;
