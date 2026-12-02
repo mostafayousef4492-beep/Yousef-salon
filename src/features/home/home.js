@@ -51,7 +51,7 @@ async function urgDecide(id,ok){if(!ok&&!await askConfirm("ترفض الطلب �
 const cfBtn=(t,sub,on)=>`<button class="row" style="cursor:pointer;width:100%" onclick="${on}"><div><b>${t}</b><div class="m">${sub}</div></div><span class="tag">‹</span></button>`;
 
 async function cfOpen(k){
-  let cash="";try{const{data}=await sb.rpc("day_summary",{p_day:bizToday()});if(data&&data.expected_cash!=null)cash=`<div class="m" style="margin-bottom:8px">حركة الدرج النهاردة (دخل − خرج): <b>${fm(drawerFig(data).now)}</b></div>`}catch(e){}
+  let cash="";try{const{data}=await sb.rpc("day_summary",{p_day:bizToday()});if(data&&data.expected_cash!=null){try{const{data:pv}=await sb.rpc("day_prev_out",{p_day:bizToday()});if(pv){data.moves_prev=+pv.moves||0;data.adv_prev=+pv.adv||0;data.sal_prev=+pv.sal||0;data.exp_prev=+pv.exp||0}}catch(e){}}if(data&&data.expected_cash!=null)cash=`<div class="m" style="margin-bottom:8px">حركة الدرج النهاردة (دخل − خرج): <b>${fm(drawerFig(data).now)}</b></div>`}catch(e){}
   C.cf={k};
   dsOpen(k=="in"?"إيداع":"سحب",cash+(k=="in"
     ?cfBtn("ضخ من صاحب المحل","فلوس بتدخل الدرج من المالك","cfForm('inject')")+cfBtn("تسجيل فاتورة","بيع جديد من الكاشير","svcClose();go('pos')")
