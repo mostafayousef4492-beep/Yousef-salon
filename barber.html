@@ -43,7 +43,7 @@ const nf=n=>Number(Math.round(n||0)).toLocaleString("ar-EG");
 const MAIL="@staff.abu-yousef-salon.com";
 const toast=t=>{const e=document.createElement("div");e.className="toast";e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),3200)};
 const off=k=>S.cfg[k]===false||S.cfg[k]==="false";
-const S={cfg:{},w:{open:false,n:"",p:"",s:[]},svc:[],me:null,poll:null,idle:null,bill:{},ph:{},salon:"الصالون",ch:[],chOn:false,chL:[]};
+const S={cfg:{},w:{open:false,n:"",p:"",s:[]},svc:[],me:null,poll:null,idle:null,bill:{},ph:{},salon:"الصالون",ch:[],chOn:false,chL:[],tk:null};
 const waNum=ph=>{let d=String(ph||"").replace(/[٠-٩]/g,c=>"٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/\D/g,"");if(!d)return"";if(d.startsWith("00"))d=d.slice(2);if(/^01\d{9}$/.test(d))return"20"+d.slice(1);if(/^1\d{9}$/.test(d))return"20"+d;return d.length>=10?d:""};
 function wa(a,kind){const n=waNum(S.ph[a.id]);if(!n)return"";const nm=a.customer_name||"",b=S.me.full_name,cd=a.ticket_code?` (رقم ${a.ticket_code})`:"";
   const M={now:`أهلاً ${nm} 👋\nدورك دلوقتي عند ${b}${cd}. اتفضل على الكرسي.`,soon:`أهلاً ${nm} 👋\nقرّبنا على دورك عند ${b}${cd}. من فضلك خليك قريب من الصالون.`,thx:`شكرًا يا ${nm} على زيارتك ${S.salon} 🙏\nننتظرك تاني.`}[kind];
@@ -78,14 +78,22 @@ async function load(){if(!S.me||S.w.open)return;
   try{const{data:u,error:ue}=await sb.rpc("barber_unpaid_tickets");S.unp=ue||!Array.isArray(u)?[]:u}catch(e){S.unp=[]}
   try{const{data:ch}=await sb.rpc("barber_challenges");S.ch=Array.isArray(ch)?ch:[]}catch(e){S.ch=[]}
   try{const{data:pr}=await sb.rpc("challenge_present");S.chOn=!!(pr&&pr.on);S.chL=(pr&&pr.list)||[]}catch(e){S.chOn=false;S.chL=[]}
+  try{const{data:tk,error:te}=await sb.rpc("staff_ch_me");S.tk=te?null:tk}catch(e){S.tk=null}
   draw(cur,nx,q)}
 
-function draw(cur,nx,q){drawMain(cur,nx,q);wkBox();unpBox();chBox()}
+function draw(cur,nx,q){drawMain(cur,nx,q);tkBox();wkBox();unpBox();chBox()}
 function drawMain(cur,nx,q){const cd=a=>esc(a.ticket_code||"#"+a.ticket_no);
   $("app").innerHTML=`<div class="bar"><b class="big">${esc(S.me.full_name)}</b><button class="btn g" style="font-size:18px;padding:10px 16px" onclick="logout()">خروج</button></div>
 <div class="box"><div class="m">على الكرسي دلوقتي</div>${cur?`<div class="big">${esc(cur.customer_name||"عميل")} <span class="tag">${cd(cur)}</span></div><div class="m">${esc(cur.services||"")}</div>${S.bill[cur.id]&&S.bill[cur.id].total!=null?`<div class="m">الحساب: <b>${nf(S.bill[cur.id].total)} ج</b></div>`:""}<button class="btn ok" onclick="act('finish_ticket',${cur.id})">خلّصت الخدمة</button><div class="row">${wa(cur,"thx")}</div>`:`<div class="m">مفيش حد على الكرسي</div>`}</div>
 <div class="box"><div class="m">العميل الجاي${q.length>1?" · و"+nf(q.length-1)+" كمان مستنيين":""}</div>${nx?`<div class="big">${esc(nx.customer_name||"عميل")} <span class="tag">${cd(nx)}</span></div><div class="m">${esc(nx.services||"")} · ${nx.status=="checked_in"?"حاضر وبينتظر":nx.called?"اتنادى"+(nx.call_count>1?" ×"+nx.call_count:"")+(nx.eta=="on_way"?" (في الطريق)":""):"لسه ما اتنادش"}</div>
 <div class="row">${nx.status=="upcoming"?`<button class="btn" onclick="act('call_ticket',${nx.id})">${nx.called?"إعادة نداء":"نادِ عليه"}</button>`:""}${nx.status=="upcoming"&&nx.called?`<button class="btn g" onclick="act('confirm_arrival',${nx.id})">وصل</button>`:""}${nx.status=="checked_in"?`<button class="btn ok" ${cur?"disabled":""} onclick="act('start_service',${nx.id})">ابدأ الخدمة</button>`:""}</div><div class="row">${wa(nx,"now")}${nx.status=="upcoming"?wa(nx,"soon"):""}</div>${cur&&nx.status=="checked_in"?`<div class="m">خلّص اللي على الكرسي الأول</div>`:""}`:`<div class="m">مفيش حد في الانتظار</div>`}</div>`}
+
+// مهامي النهارده (بتظهر بعد تسجيل الحضور) — المدير أو الكاشير بيأكّدها
+function tkBox(){const d=S.tk;if(!d||!d.tasks_on||off("daily_tasks_on"))return;const L=d.list||[];if(!L.length)return;
+  const dn=L.filter(x=>x.status=="confirmed"||x.status=="spun").length,b=document.createElement("div");b.className="box";if(d.checked_in&&dn<L.length)b.style.border="2px solid var(--gold)";
+  b.innerHTML=`<div class="row" style="align-items:center"><div class="m" style="flex:1">📋 مهامي النهارده</div><b>${nf(dn)}/${nf(L.length)}</b></div>`+(d.checked_in?"":`<div class="tag">سجّل حضورك الأول عشان تعلّم المهام</div>`)+L.map(x=>`<div class="row" style="align-items:center"><div style="flex:1" class="big"><span style="font-size:22px">${esc(x.title)}</span></div>${!x.status?`<button class="btn ok" ${d.checked_in?"":"disabled"} onclick="tkDo(${x.def_id})">خلّصت ✅</button>`:x.status=="claimed"?`<span class="tag">⏳ مستني التأكيد</span>`:x.status=="rejected"?`<span class="tag">اترفضت</span>`:`<span class="tag">✓ اتأكّدت</span>`}</div>`).join("");
+  $("app").appendChild(b)}
+async function tkDo(id){touch();const{error}=await sb.rpc("staff_ch_claim",{p_def:id});if(error)return toast(error.message);toast("اتسجّلت، مستني تأكيد المدير أو الكاشير");load()}
 
 // تسجيل زبون وصل الصالون في دوري أنا بس
 function wkBox(){if(off("barber_can_register"))return;const b=document.createElement("div");b.className="box";
