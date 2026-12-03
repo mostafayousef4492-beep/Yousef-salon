@@ -4,17 +4,17 @@
 //   الرئيسية · الصالة · العملاء · الفريق · الحسابات والتقارير · الخدمات والمخزون · (مركز التحكم)
 // كل قسم = [id, الاسم، الأيقونة، الشاشات اللي جواه (بالترتيب)، الاسم لغير الإدارة]
 const HUBS=[
-  ["h_ops","الصالة","menu",["pos","appts","chw"],"الصالة"],
-  ["h_cust","العملاء","cust",["cust","rem","fix","ret"],"العملاء"],
+  ["h_ops","الصالة","menu",["pos","appts"],"الصالة"],
+  ["h_cust","العملاء","cust",["cust","rem","fix","ret","mbr","debt","co","chw"],"العملاء"],
   ["h_hr","الفريق","team",["team","att","hr","tgt","ann","lb","me","swh","tkm"],"شاشتي"],
-  ["h_fin","الحسابات والتقارير","fin",["cash","day","inv","debt","mbr","fin","rep","svp","kpi"],"الخزنة والفواتير"],
-  ["h_stk","الخدمات والمخزون","stock",["svc","stock","mat","cnt","co"],"الخدمات والمخزون"],
+  ["h_fin","الحسابات والتقارير","fin",["cash","day","inv","fin","rep","svp","kpi"],"الخزنة والفواتير"],
+  ["h_stk","الخدمات والمخزون","stock",["svc","stock","mat","cnt"],"الخدمات والمخزون"],
   ["h_cafe","كوفي كورنر","cafe",["cafe_dash","cafe","cafe_exp","cafe_mv","cafe_debt","cafe_day","cafe_prods","cafe_buy","cafe_rep"],"كوفي كورنر"],
   ["h_ctl","الإعدادات والتحكم","ctl",["apr","set","ctl","auto"],"الإعدادات والتحكم"]
 ];
 
 // ترتيب الأقسام في القائمة. المثبّت في آخر القائمة الجانبية: مركز التحكم.
-const TAB_ORDER=["home","h_ops","pos","appts","h_cust","cust","rem","h_hr","team","att","hr","me","ann","tgt","lb","tkm","h_fin","inv","cash","day","inv","fin","rep","svp","h_stk","svc","stock","mat","cnt","co","h_cafe","cafe_dash","cafe","cafe_exp","cafe_mv","cafe_debt","cafe_day","cafe_prods","cafe_buy","cafe_rep","h_ctl","apr","set","ctl","auto","none"];
+const TAB_ORDER=["home","h_ops","pos","appts","h_cust","cust","rem","fix","ret","mbr","debt","co","chw","h_hr","team","att","hr","me","ann","tgt","lb","tkm","h_fin","cash","day","inv","fin","rep","svp","kpi","h_stk","svc","stock","mat","cnt","h_cafe","cafe_dash","cafe","cafe_exp","cafe_mv","cafe_debt","cafe_day","cafe_prods","cafe_buy","cafe_rep","h_ctl","apr","set","ctl","auto","none"];
 const NAV_PINNED=["h_ctl","apr","set","ctl","auto"];
 
 // أسماء وصفية للشاشات الفرعية (الشريط الفرعي جوه القسم)
