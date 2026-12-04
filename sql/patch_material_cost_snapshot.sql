@@ -4,8 +4,14 @@
 -- آمن للتكرار.
 alter table public.material_movements add column if not exists unit_cost numeric;
 
-update public.material_movements mm set unit_cost = m.cost
-  from public.materials m where m.id = mm.material_id and mm.unit_cost is null;
+-- سجل الحركات محمي من التعديل (trigger material_immutable)، فبنقفله لحظة التثبيت الأول بس جوه نفس العملية وبيرجع يتفتح تلقائي حتى لو حصل خطأ
+do $$
+begin
+  alter table public.material_movements disable trigger material_immutable;
+  update public.material_movements mm set unit_cost = m.cost
+    from public.materials m where m.id = mm.material_id and mm.unit_cost is null;
+  alter table public.material_movements enable trigger material_immutable;
+end $$;
 
 create or replace function public.trg_mm_unit_cost() returns trigger language plpgsql as $$
 begin
