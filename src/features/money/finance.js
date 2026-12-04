@@ -52,7 +52,7 @@ ${f.items.map(pfLine).join("")}
 <button class="btn s g" style="margin:8px 0" onclick="C.pf.items.push(PF_NEW());drawPur()">+ بند</button>
 <div style="display:flex;justify-content:space-between;font-weight:800;margin-bottom:8px"><span>الإجمالي</span><span id="pf_t">${fm(pfTot())}</span></div>
 <input type="number" inputmode="decimal" placeholder="المدفوع دلوقتي (اكتب 0 لو آجل)" value="${f.paid}" oninput="C.pf.paid=this.value"><select onchange="C.pf.paid_from=this.value">${paySrc(f.paid_from)}</select>
-${f.items.some(i=>i.ty!="supplies")?`<label class="row" style="cursor:pointer"><span>حدّث تكلفة المنتج/الخامة بسعر الشراء ده</span><input type="checkbox" ${f.upd?"checked":""} onchange="C.pf.upd=this.checked" style="width:22px;height:22px;margin:0"></label>`:""}
+${f.items.some(i=>i.ty!="supplies")?`<label class="row" style="cursor:pointer"><span>حدّث تكلفة المنتج/الخامة بسعر الشراء ده <small class="m">(بيسري على الاستهلاك الجاي بس، اللي فات ما بيتغيّرش)</small></span><input type="checkbox" ${f.upd?"checked":""} onchange="C.pf.upd=this.checked" style="width:22px;height:22px;margin:0"></label>`:""}
 <input placeholder="ملاحظة (اختياري)" value="${esc(f.note)}" oninput="C.pf.note=this.value"><div class="chips"><button class="btn" onclick="savePur()">${f.edit?"حفظ التعديل":"حفظ الفاتورة"}</button><button class="btn g" onclick="$('pf').innerHTML=''">إلغاء</button></div></div>`}
 async function savePur(){const f=C.pf;if(f.paid==="")return toast("اكتب المدفوع (اكتب 0 لو آجل)");
   const items=[];for(const i of f.items){const b={type:i.ty,qty:+i.qty,unit_cost:+i.unit_cost};
