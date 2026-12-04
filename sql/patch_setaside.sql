@@ -32,6 +32,10 @@ alter table public.setaside_log drop constraint if exists setaside_log_kind_chec
 alter table public.setaside_log add constraint setaside_log_kind_check check (kind in ('fixed', 'commission', 'assistant', 'spend'));
 update public.setaside_log set bucket = 'commission' where item_id is null and bucket is null;
 create unique index if not exists setaside_assistant_once on public.setaside_log (day) where kind = 'assistant';
+-- إعدادات: تضيف العمولات / مرتبات المساعدين للمجنَّب ولا لأ
+create table if not exists public.setaside_cfg (id int primary key default 1 check (id = 1), commission boolean not null default true, assistants boolean not null default true);
+insert into public.setaside_cfg(id) values (1) on conflict do nothing;
+alter table public.setaside_cfg enable row level security;
 alter table public.setaside_items enable row level security;
 alter table public.setaside_log enable row level security;   -- مفيش سياسات: الوصول من الدوال بس
 
@@ -45,7 +49,7 @@ language plpgsql stable security definer set search_path = public as $$
 declare v_dim int := extract(day from (date_trunc('month', p_day) + interval '1 month - 1 day'))::int; v_m0 date := date_trunc('month', p_day)::date; v_m1 date := (date_trunc('month', p_day) + interval '1 month')::date; r jsonb;
 begin
   if not is_mgr() then raise exception 'غير مصرح'; end if;
-  select jsonb_build_object('days_in_month', v_dim,
+  select jsonb_build_object('days_in_month', v_dim, 'cfg', (select to_jsonb(c) - 'id' from setaside_cfg c where id = 1),
     'items', coalesce((select jsonb_agg(jsonb_build_object('id', i.id, 'name', i.name, 'monthly', i.monthly, 'active', i.active,
         'daily', round(i.monthly / v_dim, 2),
         'missed', (select count(*) from generate_series(v_m0, p_day, interval '1 day') d where not exists (select 1 from setaside_log l where l.item_id = i.id and l.kind = 'fixed' and l.day = d::date)),
@@ -75,7 +79,7 @@ end $$;
 drop function if exists public.setaside_do(date, numeric);
 create or replace function public.setaside_do(p_day date, p_commission numeric default 0, p_from date default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare v_dim int := extract(day from (date_trunc('month', p_day) + interval '1 month - 1 day'))::int; v_fixed numeric := 0; v_comm numeric := 0; v_asst numeric := 0; v_from date := least(coalesce(p_from, p_day), p_day); d date; v_have numeric; v_move bigint; i record; v_logs bigint[] := '{}'; v_id bigint;
+declare v_dim int := extract(day from (date_trunc('month', p_day) + interval '1 month - 1 day'))::int; v_fixed numeric := 0; v_comm numeric := 0; v_asst numeric := 0; v_cc boolean := coalesce((select commission from setaside_cfg where id = 1), true); v_ca boolean := coalesce((select assistants from setaside_cfg where id = 1), true); v_from date := least(coalesce(p_from, p_day), p_day); d date; v_have numeric; v_move bigint; i record; v_logs bigint[] := '{}'; v_id bigint;
 begin
   if not is_mgr() then raise exception 'غير مصرح'; end if;
   if p_day is null then raise exception 'اليوم مطلوب'; end if;
@@ -89,10 +93,10 @@ begin
   end loop;
   select coalesce(sum(l.amount), 0) into v_have from setaside_log l where l.kind = 'commission' and l.day between v_from and p_day;
   v_comm := round(greatest(coalesce(p_commission, 0), 0) - v_have, 2);
-  if v_comm > 0 then
+  if v_cc and v_comm > 0 then
     insert into setaside_log(day, kind, item_id, bucket, label, amount) values (p_day, 'commission', null, 'commission', 'عمولات الصنايعية', v_comm) returning id into v_id; v_logs := v_logs || v_id;
   else v_comm := 0; end if;
-  for d in select g::date from generate_series(v_from, p_day, interval '1 day') g loop
+  for d in select g::date from generate_series(v_from, p_day, interval '1 day') g where v_ca loop
     if not exists (select 1 from setaside_log l where l.kind = 'assistant' and l.day = d) then
       select round(coalesce(sum(salary), 0) / v_dim, 2) into v_have from profiles where role::text = 'assistant' and coalesce(salary, 0) > 0;
       if v_have > 0 then
@@ -123,6 +127,14 @@ begin
   if p_as_expense and p_item is not null then
     insert into expenses(category, amount, note, spent_on, paid_from) values (v_name, p_amount, coalesce(nullif(btrim(coalesce(p_note, '')), ''), 'من المجنَّب'), v_day, 'other');
   end if;
+end $$;
+
+create or replace function public.setaside_cfg_set(p_commission boolean, p_assistants boolean) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_mgr() then raise exception 'غير مصرح'; end if;
+  insert into setaside_cfg(id, commission, assistants) values (1, coalesce(p_commission, true), coalesce(p_assistants, true))
+  on conflict (id) do update set commission = excluded.commission, assistants = excluded.assistants;
 end $$;
 
 create or replace function public.setaside_item_save(p_id bigint, p_name text, p_monthly numeric, p_active boolean default true) returns bigint
@@ -167,6 +179,6 @@ begin
   end if;
 end $$;
 
-revoke all on function public.setaside_status(date), public.setaside_do(date, numeric, date), public.setaside_spend(bigint, numeric, boolean, text, date, text), public.setaside_item_save(bigint, text, numeric, boolean), public.setaside_item_delete(bigint), public.setaside_undo(date) from public, anon;
-grant execute on function public.setaside_status(date), public.setaside_do(date, numeric, date), public.setaside_spend(bigint, numeric, boolean, text, date, text), public.setaside_item_save(bigint, text, numeric, boolean), public.setaside_item_delete(bigint), public.setaside_undo(date) to authenticated;
+revoke all on function public.setaside_status(date), public.setaside_do(date, numeric, date), public.setaside_spend(bigint, numeric, boolean, text, date, text), public.setaside_item_save(bigint, text, numeric, boolean), public.setaside_item_delete(bigint), public.setaside_undo(date), public.setaside_cfg_set(boolean, boolean) from public, anon;
+grant execute on function public.setaside_status(date), public.setaside_do(date, numeric, date), public.setaside_spend(bigint, numeric, boolean, text, date, text), public.setaside_item_save(bigint, text, numeric, boolean), public.setaside_item_delete(bigint), public.setaside_undo(date), public.setaside_cfg_set(boolean, boolean) to authenticated;
 notify pgrst, 'reload schema';
