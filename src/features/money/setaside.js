@@ -1,6 +1,6 @@
 /* features/money/setaside.js — «المجنَّب»: تجنيب يومي للمصاريف الثابتة وعمولات الصنايعية ومرتبات المساعدين يتجمّع لآخر الشهر (patch_setaside.sql) */
 
-const SAS={st:null,comm:null,bars:[]};
+const SAS={st:null,comm:null,bars:[],all:false,commM:0};
 const sasN=x=>fm(Math.round((+x||0)*100)/100);
 const sasErr=e=>/setaside_|42P01|PGRST20/.test((e.code||"")+" "+(e.message||""))?"الميزة لسه مش متفعّلة: شغّل patch_setaside.sql في Supabase.":esc(e.message||"");
 
@@ -8,25 +8,27 @@ V.sas=async()=>{put(`<h1>المجنَّب</h1><p class="m">بنحمّل...</p>`)
   const day=bizToday(),{data:st,error}=await sb.rpc("setaside_status",{p_day:day});
   if(error)return put(`<h1>المجنَّب</h1><p class="m">${sasErr(error)}</p>`);
   // عمولات الصنايعية النهارده لحد دلوقتي (نفس حساب شاشة المؤشرات)
-  let bars=[],comm=0;
+  let bars=[],comm=0,commM=0;const m0=day.slice(0,8)+"01";
   try{const{data:pr}=await sb.from("profiles").select("id,full_name,role").eq("role","barber");
     const sums=await Promise.all((pr||[]).map(s=>sb.rpc("staff_summary",{p_staff:s.id,p_from:day,p_to:day})));
+    const sm=await Promise.all((pr||[]).map(s=>sb.rpc("staff_summary",{p_staff:s.id,p_from:m0,p_to:day})));commM=sm.reduce((a,r)=>a+(+r.data?.[0]?.commission||0),0);
     bars=(pr||[]).map((s,i)=>({n:s.full_name,c:+(sums[i].data?.[0]?.commission)||0})).filter(x=>x.c>0);comm=bars.reduce((a,x)=>a+x.c,0)}catch(e){}
-  SAS.st=st;SAS.comm=Math.round(comm*100)/100;SAS.bars=bars;SAS.day=day;sasDraw()};
+  SAS.st=st;SAS.comm=Math.round(comm*100)/100;SAS.commM=Math.round(commM*100)/100;SAS.bars=bars;SAS.day=day;sasDraw()};
 
-function sasDraw(){const st=SAS.st,I=(st.items||[]).filter(x=>x.active),cm=st.commission,as=st.assistants||{daily:0,people:[],balance:0},day=SAS.day,asDelta=(!as.done_today&&+as.daily>0)?+as.daily:0;
-  const todayFixed=I.filter(x=>!x.done_today&&x.monthly>0),fx=todayFixed.reduce((a,x)=>a+(+x.daily||0),0),cmDelta=Math.max(0,Math.round((SAS.comm-(+cm.today_set||0))*100)/100),total=Math.round((fx+cmDelta+asDelta)*100)/100;
+function sasDraw(){const st=SAS.st,ALL=SAS.all,I=(st.items||[]).filter(x=>x.active),cm=st.commission,as=st.assistants||{daily:0,people:[],balance:0},day=SAS.day,asDelta=+as.daily>0?Math.round(+as.daily*(ALL?+as.missed||0:(as.done_today?0:1))*100)/100:0;
+  const cnt=x=>ALL?+x.missed||0:(x.done_today?0:1),todayFixed=I.filter(x=>cnt(x)>0&&x.monthly>0),fx=todayFixed.reduce((a,x)=>a+(+x.daily||0)*cnt(x),0),cmDelta=Math.max(0,Math.round(((ALL?SAS.commM:SAS.comm)-(ALL?(+cm.month_set||0):(+cm.today_set||0)))*100)/100),total=Math.round((fx+cmDelta+asDelta)*100)/100;
   const doneAll=!todayFixed.length&&cmDelta<=0&&asDelta<=0,anyToday=I.some(x=>x.done_today)||+cm.today_set>0||!!as.done_today;
   const tot=(st.items||[]).reduce((a,x)=>a+(+x.balance||0),0)+(+cm.balance||0)+(+as.balance||0);
   put(`<h1>المجنَّب</h1><p class="m">كل يوم جنّب جزء من الدرج للمصاريف الثابتة وعمولات الصنايعية، وهتلاقيهم متجمّعين آخر الشهر.</p>
 <div class="box" style="text-align:center"><div class="m">إجمالي المجنَّب دلوقتي</div><b style="font-size:28px">${sasN(tot)}</b></div>
-<h2>جنّب النهارده — ${day}</h2>
+<h2>${ALL?"جنّب من أول الشهر لحد "+day:"جنّب النهارده — "+day}</h2>
+<div class="chips" style="margin-bottom:8px"><button class="btn s ${ALL?"g":""}" onclick="SAS.all=false;sasDraw()">النهارده بس</button><button class="btn s ${ALL?"":"g"}" onclick="SAS.all=true;sasDraw()">من أول الشهر</button></div>
 <div class="box">${st.closed?`<p class="m">اليوم اتقفل، مينفعش تجنّب عليه.</p>`:`
-${todayFixed.map(x=>`<div class="row"><div>${esc(x.name)}<div class="m">${sasN(x.monthly)} في الشهر ÷ ${st.days_in_month} يوم</div></div><b>${sasN(x.daily)}</b></div>`).join("")}
-<div class="row"><div>عمولات الصنايعية النهارده<div class="m">${SAS.bars.length?SAS.bars.map(b=>esc(b.n)+" "+sasN(b.c)).join(" · "):"لسه مفيش شغل"}${+cm.today_set?` · اتجنّب منها ${sasN(cm.today_set)}`:""}</div></div><b>${sasN(cmDelta)}</b></div>
-${+as.daily>0?`<div class="row"><div>مرتبات المساعدين<div class="m">${(as.people||[]).map(p=>esc(p.name)+" "+sasN(p.daily)).join(" · ")} (المرتب ÷ ${st.days_in_month} يوم)${as.done_today?" · اتجنّبت النهارده":""}</div></div><b>${sasN(asDelta)}</b></div>`:""}
+${todayFixed.map(x=>`<div class="row"><div>${esc(x.name)}<div class="m">${sasN(x.monthly)} في الشهر ÷ ${st.days_in_month} يوم${ALL?" × "+cnt(x)+" يوم":""}</div></div><b>${sasN((+x.daily||0)*cnt(x))}</b></div>`).join("")}
+<div class="row"><div>عمولات الصنايعية النهارده<div class="m">${ALL?"من أول الشهر":""} ${SAS.bars.length?SAS.bars.map(b=>esc(b.n)+" "+sasN(b.c)).join(" · "):"لسه مفيش شغل"}${+cm.today_set?` · اتجنّب منها ${sasN(cm.today_set)}`:""}</div></div><b>${sasN(cmDelta)}</b></div>
+${+as.daily>0?`<div class="row"><div>مرتبات المساعدين<div class="m">${ALL?(+as.missed||0)+" يوم · ":""}${(as.people||[]).map(p=>esc(p.name)+" "+sasN(p.daily)).join(" · ")} (المرتب ÷ ${st.days_in_month} يوم)${!ALL&&as.done_today?" · اتجنّبت النهارده":""}</div></div><b>${sasN(asDelta)}</b></div>`:""}
 <div class="row" style="border-top:1px solid var(--line,#444);margin-top:4px;padding-top:6px"><b>الإجمالي اللي هيتسحب من الدرج</b><b style="font-size:20px">${sasN(total)}</b></div>
-<button class="btn" style="width:100%;margin-top:8px" ${doneAll?"disabled":""} onclick="sasDo()">${doneAll?"اتجنّب النهارده ✓":"طلّعها من الدرج وجنّبها"}</button>
+<button class="btn" style="width:100%;margin-top:8px" ${doneAll?"disabled":""} onclick="sasDo()">${doneAll?(ALL?"كله متجنّب من أول الشهر ✓":"اتجنّب النهارده ✓"):"طلّعها من الدرج وجنّبها"}</button>
 <div class="m" style="margin-top:6px">بتتسجّل سحبة من الدرج بتصنيف «تجنيب» فجرد الدرج يفضل مظبوط. لو الشغل زاد بعد ما جنّبت، اضغط تاني وهيزوّد الفرق بس.</div>
 ${anyToday?`<button class="btn s g" style="margin-top:6px" onclick="sasUndo()">إلغاء تجنيب النهارده</button>`:""}`}</div>
 <h2>المجنَّب لحد دلوقتي</h2>
@@ -38,7 +40,7 @@ ${(st.items||[]).map(x=>`<div class="row" style="align-items:center"><div style=
 <button class="btn s" style="margin-top:8px" onclick="sasItem(0)">+ بند جديد</button>`)}
 
 async function sasDo(){if(!await askConfirm("تجنّب النهارده وتطلّعها من الدرج؟"))return;
-  const{data,error}=await sb.rpc("setaside_do",{p_day:SAS.day,p_commission:SAS.comm});if(error)return toast(sasErr(error));toast("اتجنّب "+sasN(data.total)+" ✓");V.sas()}
+  const{data,error}=await sb.rpc("setaside_do",{p_day:SAS.day,p_commission:SAS.all?SAS.commM:SAS.comm,p_from:SAS.all?SAS.day.slice(0,8)+"01":null});if(error)return toast(sasErr(error));toast("اتجنّب "+sasN(data.total)+" ✓");V.sas()}
 async function sasUndo(){if(!await askConfirm("تلغي تجنيب النهارده؟ هيتشال من المجنَّب وبيرجع للدرج."))return;const{error}=await sb.rpc("setaside_undo",{p_day:SAS.day});if(error)return toast(sasErr(error));toast("اتلغى ✓");V.sas()}
 async function sasSpend(id,name,bal,bucket){const v=await askInput("اتصرف كام من «"+name+"»؟ (المتاح "+sasN(bal)+")",String(bal));if(v==null)return;const a=parseFloat(v);if(!(a>0))return toast("اكتب مبلغ صحيح");
   const ex=id?await askConfirm("تسجّله كمصروف «"+name+"» من برا الدرج؟\n(اختار موافق لو دفعته فعلًا، وإلغاء لو مش عايز يتسجّل مصروف)"):false;

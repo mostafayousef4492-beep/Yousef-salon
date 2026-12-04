@@ -48,6 +48,7 @@ begin
   select jsonb_build_object('days_in_month', v_dim,
     'items', coalesce((select jsonb_agg(jsonb_build_object('id', i.id, 'name', i.name, 'monthly', i.monthly, 'active', i.active,
         'daily', round(i.monthly / v_dim, 2),
+        'missed', (select count(*) from generate_series(v_m0, p_day, interval '1 day') d where not exists (select 1 from setaside_log l where l.item_id = i.id and l.kind = 'fixed' and l.day = d::date)),
         'done_today', exists (select 1 from setaside_log l where l.item_id = i.id and l.kind = 'fixed' and l.day = p_day),
         'month_set', coalesce((select sum(l.amount) from setaside_log l where l.item_id = i.id and l.amount > 0 and l.day >= v_m0 and l.day < v_m1), 0),
         'month_spent', coalesce((select -sum(l.amount) from setaside_log l where l.item_id = i.id and l.amount < 0 and l.day >= v_m0 and l.day < v_m1), 0),
@@ -61,6 +62,7 @@ begin
         'monthly', coalesce((select sum(salary) from profiles where role::text = 'assistant' and coalesce(salary, 0) > 0), 0),
         'daily', round(coalesce((select sum(salary) from profiles where role::text = 'assistant' and coalesce(salary, 0) > 0), 0) / v_dim, 2),
         'people', coalesce((select jsonb_agg(jsonb_build_object('name', full_name, 'monthly', salary, 'daily', round(salary / v_dim, 2)) order by full_name) from profiles where role::text = 'assistant' and coalesce(salary, 0) > 0), '[]'::jsonb),
+        'missed', (select count(*) from generate_series(v_m0, p_day, interval '1 day') d where not exists (select 1 from setaside_log l where l.kind = 'assistant' and l.day = d::date)),
         'done_today', exists (select 1 from setaside_log l where l.kind = 'assistant' and l.day = p_day),
         'month_set', coalesce((select sum(l.amount) from setaside_log l where l.bucket = 'assistant' and l.amount > 0 and l.day >= v_m0 and l.day < v_m1), 0),
         'month_spent', coalesce((select -sum(l.amount) from setaside_log l where l.bucket = 'assistant' and l.amount < 0 and l.day >= v_m0 and l.day < v_m1), 0),
@@ -70,30 +72,36 @@ begin
 end $$;
 
 -- جنّب النهارده: بيطلّع الثابت اليومي لكل بند لسه ماتجنّبش + فرق العمولة (p_commission = عمولة النهارده لحد دلوقتي)، وبيسجّل سحب واحد من الدرج
-create or replace function public.setaside_do(p_day date, p_commission numeric default 0) returns jsonb
+drop function if exists public.setaside_do(date, numeric);
+create or replace function public.setaside_do(p_day date, p_commission numeric default 0, p_from date default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare v_dim int := extract(day from (date_trunc('month', p_day) + interval '1 month - 1 day'))::int; v_fixed numeric := 0; v_comm numeric := 0; v_asst numeric := 0; v_have numeric; v_move bigint; i record; v_logs bigint[] := '{}'; v_id bigint;
+declare v_dim int := extract(day from (date_trunc('month', p_day) + interval '1 month - 1 day'))::int; v_fixed numeric := 0; v_comm numeric := 0; v_asst numeric := 0; v_from date := least(coalesce(p_from, p_day), p_day); d date; v_have numeric; v_move bigint; i record; v_logs bigint[] := '{}'; v_id bigint;
 begin
   if not is_mgr() then raise exception 'غير مصرح'; end if;
   if p_day is null then raise exception 'اليوم مطلوب'; end if;
   if exists (select 1 from cash_closings c where c.day = p_day) then raise exception 'اليوم ده اتقفل. أعد فتحه الأول لو عايز تجنّب عليه'; end if;
-  for i in select * from setaside_items where active and monthly > 0 and not exists (select 1 from setaside_log l where l.item_id = setaside_items.id and l.kind = 'fixed' and l.day = p_day) order by sort, id loop
-    insert into setaside_log(day, kind, item_id, label, amount) values (p_day, 'fixed', i.id, i.name, round(i.monthly / v_dim, 2)) returning id into v_id;
-    v_logs := v_logs || v_id; v_fixed := v_fixed + round(i.monthly / v_dim, 2);
+  if date_trunc('month', v_from) <> date_trunc('month', p_day) then raise exception 'التجنيب من أول الشهر بس'; end if;
+  for d in select g::date from generate_series(v_from, p_day, interval '1 day') g loop
+    for i in select * from setaside_items where active and monthly > 0 and not exists (select 1 from setaside_log l where l.item_id = setaside_items.id and l.kind = 'fixed' and l.day = d) order by sort, id loop
+      insert into setaside_log(day, kind, item_id, label, amount) values (d, 'fixed', i.id, i.name, round(i.monthly / v_dim, 2)) returning id into v_id;
+      v_logs := v_logs || v_id; v_fixed := v_fixed + round(i.monthly / v_dim, 2);
+    end loop;
   end loop;
-  select coalesce(sum(l.amount), 0) into v_have from setaside_log l where l.kind = 'commission' and l.day = p_day;
+  select coalesce(sum(l.amount), 0) into v_have from setaside_log l where l.kind = 'commission' and l.day between v_from and p_day;
   v_comm := round(greatest(coalesce(p_commission, 0), 0) - v_have, 2);
   if v_comm > 0 then
     insert into setaside_log(day, kind, item_id, bucket, label, amount) values (p_day, 'commission', null, 'commission', 'عمولات الصنايعية', v_comm) returning id into v_id; v_logs := v_logs || v_id;
   else v_comm := 0; end if;
-  if not exists (select 1 from setaside_log l where l.kind = 'assistant' and l.day = p_day) then
-    select round(coalesce(sum(salary), 0) / v_dim, 2) into v_asst from profiles where role::text = 'assistant' and coalesce(salary, 0) > 0;
-    if v_asst > 0 then
-      insert into setaside_log(day, kind, item_id, bucket, label, amount) values (p_day, 'assistant', null, 'assistant', 'مرتبات المساعدين', v_asst) returning id into v_id; v_logs := v_logs || v_id;
-    else v_asst := 0; end if;
-  end if;
-  if v_fixed + v_comm + v_asst <= 0 then raise exception 'مفيش جديد يتجنّب النهارده'; end if;
-  insert into cash_moves(day, kind, amount, category, note) values (p_day, 'withdraw', v_fixed + v_comm + v_asst, 'setaside', 'تجنيب يومي: ثابت ' || v_fixed || ' + عمولات ' || v_comm || ' + مساعدين ' || v_asst) returning id into v_move;
+  for d in select g::date from generate_series(v_from, p_day, interval '1 day') g loop
+    if not exists (select 1 from setaside_log l where l.kind = 'assistant' and l.day = d) then
+      select round(coalesce(sum(salary), 0) / v_dim, 2) into v_have from profiles where role::text = 'assistant' and coalesce(salary, 0) > 0;
+      if v_have > 0 then
+        insert into setaside_log(day, kind, item_id, bucket, label, amount) values (d, 'assistant', null, 'assistant', 'مرتبات المساعدين', v_have) returning id into v_id; v_logs := v_logs || v_id; v_asst := v_asst + v_have;
+      end if;
+    end if;
+  end loop;
+  if v_fixed + v_comm + v_asst <= 0 then raise exception 'مفيش جديد يتجنّب'; end if;
+  insert into cash_moves(day, kind, amount, category, note) values (p_day, 'withdraw', v_fixed + v_comm + v_asst, 'setaside', case when v_from < p_day then 'تجنيب من ' || v_from || ' لحد ' || p_day else 'تجنيب يومي' end || ': ثابت ' || v_fixed || ' + عمولات ' || v_comm || ' + مساعدين ' || v_asst) returning id into v_move;
   update setaside_log set move_id = v_move where id = any (v_logs);
   return jsonb_build_object('fixed', v_fixed, 'commission', v_comm, 'assistants', v_asst, 'total', v_fixed + v_comm + v_asst, 'move_id', v_move);
 end $$;
@@ -151,13 +159,14 @@ begin
   if not is_mgr() then raise exception 'غير مصرح'; end if;
   if exists (select 1 from cash_closings c where c.day = p_day) then raise exception 'اليوم ده اتقفل'; end if;
   select array_agg(distinct move_id) into v_moves from setaside_log where day = p_day and kind in ('fixed', 'commission', 'assistant') and move_id is not null;
-  delete from setaside_log where day = p_day and kind in ('fixed', 'commission', 'assistant');
+  -- لو التجنيب كان «من أول الشهر» فبيتشال كله مع بعض (حركة السحب واحدة)
+  delete from setaside_log where kind in ('fixed', 'commission', 'assistant') and (move_id = any (coalesce(v_moves, '{}')) or day = p_day);
   if v_moves is not null then delete from cash_moves where id = any (v_moves) and category = 'setaside'; end if;
   if exists (select 1 from setaside_log group by item_id, bucket having sum(amount) < 0) then
     raise exception 'مينفعش تلغي: اتصرف من الرصيد ده بعد التجنيب. الغي الصرف الأول';   -- الخطأ بيرجّع كل حاجة زي ما كانت
   end if;
 end $$;
 
-revoke all on function public.setaside_status(date), public.setaside_do(date, numeric), public.setaside_spend(bigint, numeric, boolean, text, date, text), public.setaside_item_save(bigint, text, numeric, boolean), public.setaside_item_delete(bigint), public.setaside_undo(date) from public, anon;
-grant execute on function public.setaside_status(date), public.setaside_do(date, numeric), public.setaside_spend(bigint, numeric, boolean, text, date, text), public.setaside_item_save(bigint, text, numeric, boolean), public.setaside_item_delete(bigint), public.setaside_undo(date) to authenticated;
+revoke all on function public.setaside_status(date), public.setaside_do(date, numeric, date), public.setaside_spend(bigint, numeric, boolean, text, date, text), public.setaside_item_save(bigint, text, numeric, boolean), public.setaside_item_delete(bigint), public.setaside_undo(date) from public, anon;
+grant execute on function public.setaside_status(date), public.setaside_do(date, numeric, date), public.setaside_spend(bigint, numeric, boolean, text, date, text), public.setaside_item_save(bigint, text, numeric, boolean), public.setaside_item_delete(bigint), public.setaside_undo(date) to authenticated;
 notify pgrst, 'reload schema';
