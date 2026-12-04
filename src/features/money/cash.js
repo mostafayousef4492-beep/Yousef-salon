@@ -1,6 +1,6 @@
 /* features/money/cash.js — الخزنة اليومية */
 // تصنيف حركات الدرج: سحب المالك وإيداع البنك وضخ المالك والفكة مش من إيراد ولا مصروفات الصالون
-const MV_CATS={withdraw:[["owner_draw","سحب المالك (شخصي)"],["bank_deposit","إيداع بنك"],["other","أخرى (اكتب ملاحظة)"]],deposit:[["owner_inject","ضخ من المالك"],["float","فكة / تغيير"],["other","أخرى (اكتب ملاحظة)"]]},MV_CL={owner_draw:"سحب المالك",bank_deposit:"إيداع بنك",owner_inject:"ضخ من المالك",float:"فكة",other:"أخرى"};
+const MV_CATS={withdraw:[["owner_draw","سحب المالك (شخصي)"],["bank_deposit","إيداع بنك"],["other","أخرى (اكتب ملاحظة)"]],deposit:[["owner_inject","ضخ من المالك"],["float","فكة / تغيير"],["other","أخرى (اكتب ملاحظة)"]]},MV_CL={owner_draw:"سحب المالك",bank_deposit:"إيداع بنك",owner_inject:"ضخ من المالك",float:"فكة",other:"أخرى",setaside:"تجنيب"};
 function mvCat(){const k=$("mv_k").value,e=$("mv_c");if(e)e.innerHTML=MV_CATS[k].map(x=>`<option value="${x[0]}">${x[1]}</option>`).join("")}
 
 // ===== النظام المالي: الخزنة اليومية + الموردين والمشتريات + الرواتب + الأرباح الشهرية + Excel =====
