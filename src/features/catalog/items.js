@@ -35,9 +35,9 @@ const use={};C.smat.forEach(r=>{(use[r.material_id]=use[r.material_id]||[]).push
 const sn=Object.fromEntries(C.msvc.map(x=>[x.id,x.name]));
 const L=C.mat.filter(x=>x.active&&x.product_id),O=C.mat.filter(x=>x.active&&!x.product_id);
 const row=x=>{const u=use[x.id]||[];return `<div class="row"><div><b>${esc(x.name)}</b>${x.optional?` <span class="tag">اختيارية</span>`:""}${x.group_name?` <span class="tag">${esc(x.group_name)}</span>`:""}
-<div class="m">المتاح ${matFm(x.stock)} ${esc(x.unit)}${x.product_id?` · العلبة ${matFm(x.pack_size)}`:""}</div>
+<div class="m">المخزون ${matFm(x.stock)} ${esc(x.unit)} · <b style="color:${+x.shop_qty<0?"var(--red)":+x.shop_qty>0?"var(--ok)":"inherit"}">في المحل ${matFm(x.shop_qty||0)}</b>${x.product_id?` · العلبة ${matFm(x.pack_size)}`:""}${+x.shop_qty<0?" · اصرف للمحل":""}</div>
 <div class="m">${u.length?u.map(r=>esc(sn[r.service_id]||"؟")+" "+matFm(r.qty)).join(" · "):"مش داخل في أي خدمة"}</div></div>
-<div style="text-align:left">${mgr?`<button class="btn s" onclick="itUse(${x.id})">الاستهلاك والمجموعة</button> `:""}${cr?`<button class="btn s g" onclick="itIssue(${x.id})">صرف للمحل</button> `:""}<button class="btn s g" onclick="matLog(${x.id})">حركة</button></div></div>`};
+<div style="text-align:left">${mgr?`<button class="btn s" onclick="itUse(${x.id})">الاستهلاك والمجموعة</button> `:""}${cr?`<button class="btn s g" onclick="itIssue(${x.id})">صرف للمحل</button> <button class="btn s g" onclick="itShop(${x.id})">جرد المحل</button> `:""}<button class="btn s g" onclick="matLog(${x.id})">حركة</button></div></div>`};
 put(`<h1>استهلاك الخامات</h1>
 <p class="m">هنا بتحدد كل خدمة بتستهلك كام من كل صنف. لو عندك أكتر من نوع لنفس الاستخدام (مثلًا سيداج وديموليش) حطهم في مجموعة واحدة، والخدمة بتسحب من أي نوع منهم.</p>
 <div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">${mgr?`<button class="btn s g" onclick="matRecipes()">استهلاك كل خدمة</button><button class="btn s g" onclick="itRep()">تقرير الاستهلاك</button>`:""}</div>`
@@ -110,9 +110,13 @@ C.itBusy=1;const{error}=await sb.rpc("item_count",{p_product:id,p_boxes:b,p_open
 
 // ===== صرف للمحل =====
 async function itIssue(mid){if(C.itBusy)return;const m=(C.mat||[]).find(a=>a.id==mid);if(!m)return;
-const q=matQ(await askInput("كام "+m.unit+" نازلين من «"+m.name+"» للمحل؟\nالرصيد: "+matFm(m.stock)+" "+m.unit+"\nالكمية دي بتتخصم من المخزون وبتتسجّل في الاستهلاك.",""));if(q===null)return;if(!(q>0))return toast("اكتب كمية أكبر من صفر");
+const q=matQ(await askInput("كام "+m.unit+" نازلين من «"+m.name+"» للمحل؟\nالمخزون: "+matFm(m.stock)+" · في المحل: "+matFm(m.shop_qty||0)+"\nالكمية دي بتتخصم من المخزون وبتتضاف لبضاعة المحل، واستهلاك الخدمات بيتخصم من بضاعة المحل.",""));if(q===null)return;if(!(q>0))return toast("اكتب كمية أكبر من صفر");
 const nt=await askInput("ملاحظة (اختياري)","");
 C.itBusy=1;const{data,error}=await sb.rpc("item_issue",{p_material:mid,p_qty:q,p_note:nt||null});C.itBusy=0;error?toast(itErr(error)):(toast("اتسجّل. الباقي "+matFm(data)+" "+m.unit),itRe())}
+
+async function itShop(mid){if(C.itBusy)return;const m=(C.mat||[]).find(a=>a.id==mid);if(!m)return;
+const q=matQ(await askInput("كام "+m.unit+" فعليًا موجودين من «"+m.name+"» في المحل دلوقتي؟\nالمسجّل: "+matFm(m.shop_qty||0),""));if(q===null)return;if(!(q>=0))return toast("الرقم غلط");
+C.itBusy=1;const{error}=await sb.rpc("item_shop_count",{p_material:mid,p_qty:q,p_note:null});C.itBusy=0;error?toast(itErr(error)):(toast("اتظبط رصيد المحل ✓"),itRe())}
 
 // ===== مسح =====
 async function itDel(id){if(C.itBusy)return;const x=(C.stk||[]).find(a=>a.id==id);if(!x)return;
