@@ -9,17 +9,18 @@
   --bg2:#EFECE4;
   --side:#FBFAF6;--card:#FDFCF9;--card2:#F1EFE8;--card3:#E9E6DD;
   --ink:#1D2924;--mute:#6E7570;
-  --mint:#A9DDC6;        /* المنت الأساسي */
-  --mint-tint:#E4F3EB;   /* خلفية منت خفيفة */
-  --mint-line:#C6E7D7;
-  --gold:#2B7A5E;        /* أخضر منت غامق: أزرار وروابط */
-  --gold2:#1F5E48;--gold3:#C6E7D7;--brass:var(--gold);--blue:var(--gold);
-  --on-gold:#FFFFFF;--gold-soft:#E4F3EB;
+  --mint:#C8EEDC;        /* منت فاتح خالص */
+  --mint-tint:#EAF8F1;   /* خلفية منت خفيفة جدًا */
+  --mint-line:#C8EEDC;
+  --mint-btn:#C8EEDC;--mint-btn-h:#B6E7D0;--mint-ink:#1E4436;
+  --gold:#3F8C70;        /* أخضر منت للنصوص والإطارات بس */
+  --gold2:#2C6B55;--gold3:#C8EEDC;--brass:var(--gold);--blue:var(--gold);
+  --on-gold:#1E4436;--gold-soft:#EAF8F1;
   --ok:#2B7A5E;
   --line:#E2DED3;--line2:#EAE7DE;
   --glass:#F6F4EE;--overlay:rgba(29,41,36,.4);
   --shadow:0 1px 2px rgba(29,41,36,.05);
-  --deep:#1F4A3B;--deep-ink:#F6F4EE;
+  --deep:#D4F2E4;--deep-ink:#1D2924;
   color-scheme:light;
 }
 
@@ -35,6 +36,7 @@
   --glass:#111614;--overlay:rgba(0,0,0,.6);
   --shadow:none;
   --deep:#1F3A30;--deep-ink:#ECEFEA;
+  --mint-btn:#8FD0B3;--mint-btn-h:#A9DDC6;--mint-ink:#0F231B;
 }
 
 /* ===== ٣) شيل الزخرفة: تدرجات، لمعة، توهج، زجاج ===== */
@@ -110,3 +112,15 @@ body.m-customer{--cta-grad:var(--mint-tint);--cta-ink:var(--ink);--cta-btn:var(-
 body.m-customer .ic-bar{box-shadow:none;border:1px solid var(--mint-line)}
 body.m-customer .ic-bar button.ic-go{font-weight:600}
 body.m-customer .ic-bar .ic-x{color:var(--mute)}
+
+/* ===== ١٠) منت فاتح خالص: الأزرار والكارت ===== */
+body.m-customer .btn,body.m-customer .btn[style*="--ok"],body.m-customer .ai-btn,body.m-customer .ai-send,body.m-customer .u,body.m-customer .ai-orb{background:var(--mint-btn);color:var(--mint-ink)}
+body.m-customer .btn:hover:not(:disabled),:root:not([data-theme="light"]) body.m-customer .btn:hover:not(:disabled){background:var(--mint-btn-h)}
+body.m-customer .btn.g{background:transparent;color:var(--ink)}
+body.m-customer .btn:disabled{background:var(--card2);color:var(--mute)}
+body.m-customer{--cta-btn:var(--mint-btn);--cta-btn-ink:var(--mint-ink);--cta-grad:var(--mint-tint)}
+:root[data-theme="light"] body.m-customer .vip{border:1px solid var(--mint-line)}
+:root[data-theme="light"] body.m-customer .vip-tier{background:#FFFFFF;color:var(--mint-ink)}
+:root[data-theme="light"] body.m-customer .vip-bar{background:rgba(30,68,54,.10)}
+:root[data-theme="light"] body.m-customer .vip-bar i{background:#7FCBA9}
+:root[data-theme="light"] body.m-customer .av-cam{background:var(--mint-ink)}
