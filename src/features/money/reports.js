@@ -190,9 +190,15 @@ function fullExp(){const f=C.fr,B=[];
   if(+f.salaries)B.push(["رواتب (حلاقين، مدير، مساعدين، كاشير)",f.salaries,"fullBand('salary')"]);
   if(+f.bonuses)B.push(["مكافآت وأجر يوم",f.bonuses,"fullBand('bonus')"]);
   if(+f.deductions)B.push(["خصومات على الموظفين (بتقلّل المصاريف)",-f.deductions,"fullBand('deduction')"]);
-  if(+f.cogs)B.push(["تكلفة المنتجات والخامات المستهلكة",f.cogs,null]);
+  {const mt=+f.materials||0,pr=Math.round(((+f.cogs||0)-mt)*100)/100;
+    if(mt>0)B.push(["خامات مستهلكة (خدمات + صرف للمحل)",mt,null]);
+    if(pr>0.005)B.push(["تكلفة المنتجات المباعة",pr,null]);
+    if(!mt&&!(pr>0.005)&&+f.cogs)B.push(["تكلفة المنتجات والخامات المستهلكة",f.cogs,null])}
   (f.expense_cats||[]).forEach((x,i)=>B.push([esc(x.c)+` <span class="m">· ${num(x.n)}</span>`,x.t,`fullCat(${i})`]));
-  dsOpen("المصاريف · "+fm(fullCost()),`<div class="m" style="margin-bottom:6px">كل بند اضغط عليه تشوف تفاصيله</div>`+(B.length?B.map(x=>fRow(x[0],fm(x[1]),x[2])).join(""):`<p class="m">مفيش مصاريف في الفترة دي.</p>`)+`<div class="tot" style="display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-weight:800"><span>الإجمالي</span><span>${fm(fullCost())}</span></div>`,{list:1})}
+  dsOpen("المصاريف · "+fm(fullCost()),`<div class="m" style="margin-bottom:6px">كل بند اضغط عليه تشوف تفاصيله</div>`+(B.length?B.map(x=>fRow(x[0],fm(x[1]),x[2])).join(""):`<p class="m">مفيش مصاريف في الفترة دي.</p>`)+`<div class="tot" style="display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-weight:800"><span>الإجمالي</span><span>${fm(fullCost())}</span></div>`+fullSupNote(f),{list:1})}
+// مشتريات المستلزمات والخامات المستهلكة ما بيتجمعوش: واحد بس بيدخل في الإجمالي والتاني للمعلومة
+function fullSupNote(f){const s=+f.supplies_purchased||0,mi=+f.materials_info||0;
+  return f.supplies_basis=="consumption"?(s?`<div class="m" style="margin-top:8px">مشتريات المستلزمات في الفترة <b>${fm(s)}</b> للمعلومة بس، مش داخلة في الإجمالي لأن الخامات بتتحسب وقت الاستهلاك.</div>`:""):f.supplies_basis=="purchase"?(mi?`<div class="m" style="margin-top:8px">الخامات المستهلكة في الفترة <b>${fm(mi)}</b> للمعلومة بس، مش داخلة في الإجمالي لأن المشتريات هي اللي متحسبة.</div>`:""):""}
 // مستحقات الموظفين: كارت لكل موظف باقيله كام (رصيد حسابه)، وبالضغط كشف حسابه. مبتتخصمش من الدرج غير لما تتصرف فعلًا.
 function fullDues(){const f=C.fr,L=(f&&f.staff||[]).filter(x=>+x.balance>0).sort((a,b)=>b.balance-a.balance),tot=L.reduce((t,x)=>t+(+x.balance),0);
   dsOpen("مستحقات الموظفين · "+fm(tot),`<div class="m" style="margin-bottom:6px">باقيله = رصيد حساب الموظف (اللي المحل مطالب يدفعه له). التزام بس، مش بيتخصم من الدرج غير لما يتصرف. اضغط على أي موظف تشوف كشف حسابه.</div>`+(L.map(x=>fRow(esc(x.name)+` <span class="m">· ${RL[x.role]||""}</span>`,fm(x.balance),`fullStaff('${x.id}','e')`)).join("")||`<p class="m">مفيش مستحقات.</p>`),{back:1})}
@@ -203,7 +209,7 @@ async function fullCat(i){const f=C.fr,x=(f.expense_cats||[])[i],[a,b]=C.rr;if(!
   if(error)return toast(error.message);
   dsOpen(x.c+" · "+fm(x.t),(data||[]).map(r=>fRow(`${esc(r.note||x.c)}<div class="m">${r.spent_on}${r.paid_from?" · "+({drawer:"من الدرج",owner:"من المالك",bank:"بنك"}[r.paid_from]||esc(r.paid_from)):""}</div>`,fm(r.amount))).join("")||`<p class="m">مفيش تفاصيل.</p>`,{back:1})}
 function fullProfit(){const f=C.fr,R=[["شغل المحل",f.revenue,1],["تكلفة المنتجات والخامات المستهلكة",-f.cogs],["عمولات الصنايعية",-f.commissions],["الرواتب",-f.salaries],["المكافآت وأجر اليوم",-f.bonuses],["الخصومات على الموظفين",f.deductions],["المصروفات",-f.expenses],["صافي الربح",f.profit,1]];
-  dsOpen("إزاي طلع صافي الربح؟",R.map(r=>`<div style="display:flex;justify-content:space-between;padding:6px 0;${r[2]?"font-weight:800;border-top:1px solid var(--line)":""}"><span>${r[0]}</span><span>${fm(r[1])}</span></div>`).join("")+`<div class="m" style="margin-top:8px">سحب الموظفين (سلف) مش مصروف، بتتخصم من مستحقاتهم.</div>`,{list:1})}
+  dsOpen("إزاي طلع صافي الربح؟",R.map(r=>`<div style="display:flex;justify-content:space-between;padding:6px 0;${r[2]?"font-weight:800;border-top:1px solid var(--line)":""}"><span>${r[0]}</span><span>${fm(r[1])}</span></div>`).join("")+`<div class="m" style="margin-top:8px">سحب الموظفين (سلف) مش مصروف، بتتخصم من مستحقاتهم.</div>`+fullSupNote(f),{list:1})}
 // حساب صنايعي: اشتغل بكام · ليه كام · سحب كام · اتصرف له · باقيله كام + كشف الحركات
 async function fullStaff(id,from){const f=C.fr,x=(f.staff||[]).find(y=>y.id==id),[a,b]=C.rr;if(!x)return;
   const{data:st,error}=await sb.rpc("staff_statement",{p_staff:id,p_from:a.toISOString(),p_to:b.toISOString()});if(error)return toast(error.message);
