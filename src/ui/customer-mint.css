@@ -1,0 +1,126 @@
+/* ui/customer-mint.css — هوية تطبيق العملاء: أوف وايت + منت جرين
+   مبدأ التصميم: ألوان مصمتة، لون مميز واحد (منت)، أخضر غامق للتباين، بدون تدرجات ولا لمعة ولا توهج.
+   بيتحمّل آخر حاجة في index.html و book.html بس، فلوحة الإدارة والموظفين بيفضلوا بالذهبي.
+   شكل فقط: لو الملف اتشال الألوان ترجع زي ما كانت. */
+
+/* ===== ١) الوضع الفاتح (الافتراضي) ===== */
+:root[data-theme="light"]{
+  --bg:#F6F4EE;          /* أوف وايت دافي (لون ورق) */
+  --bg2:#EFECE4;
+  --side:#FBFAF6;--card:#FDFCF9;--card2:#F1EFE8;--card3:#E9E6DD;
+  --ink:#1D2924;--mute:#6E7570;
+  --mint:#C8EEDC;        /* منت فاتح خالص */
+  --mint-tint:#EAF8F1;   /* خلفية منت خفيفة جدًا */
+  --mint-line:#C8EEDC;
+  --mint-btn:#C8EEDC;--mint-btn-h:#B6E7D0;--mint-ink:#1E4436;
+  --gold:#3F8C70;        /* أخضر منت للنصوص والإطارات بس */
+  --gold2:#2C6B55;--gold3:#C8EEDC;--brass:var(--gold);--blue:var(--gold);
+  --on-gold:#1E4436;--gold-soft:#EAF8F1;
+  --ok:#2B7A5E;
+  --line:#E2DED3;--line2:#EAE7DE;
+  --glass:#F6F4EE;--overlay:rgba(29,41,36,.4);
+  --shadow:0 1px 2px rgba(29,41,36,.05);
+  --deep:#D4F2E4;--deep-ink:#1D2924;
+  color-scheme:light;
+}
+
+/* ===== ٢) الوضع الداكن ===== */
+:root:not([data-theme="light"]){
+  --bg:#111614;--bg2:#151B18;--side:#151B18;--card:#18201C;--card2:#1F2823;--card3:#25302A;
+  --ink:#ECEFEA;--mute:#99A29D;
+  --mint:#8FD0B3;--mint-tint:#1E2C26;--mint-line:#2C4238;
+  --gold:#8FD0B3;--gold2:#A9DDC6;--gold3:#2C4238;--brass:var(--gold);--blue:var(--gold);
+  --on-gold:#0F231B;--gold-soft:#1E2C26;
+  --ok:#8FD0B3;
+  --line:#28312C;--line2:#212A25;
+  --glass:#111614;--overlay:rgba(0,0,0,.6);
+  --shadow:none;
+  --deep:#1F3A30;--deep-ink:#ECEFEA;
+  --mint-btn:#8FD0B3;--mint-btn-h:#A9DDC6;--mint-ink:#0F231B;
+}
+
+/* ===== ٣) شيل الزخرفة: تدرجات، لمعة، توهج، زجاج ===== */
+body.m-customer{
+  --gold-grad:var(--gold);--hair:var(--line);--card-hi:none;--lift:0 0 0 transparent;
+}
+body.m-customer header.top{background:var(--bg);border-bottom:1px solid var(--line);backdrop-filter:none;-webkit-backdrop-filter:none}
+body.m-customer .pole{display:none}
+body.m-customer #brand,body.m-customer #brand span{color:var(--ink)}
+body.m-customer h2::after{background:var(--line);opacity:1}
+body.m-customer .kpi::before{display:none}
+body.m-customer .box,body.m-customer .row,body.m-customer .card,body.m-customer .ticket{background:var(--card);background-image:none;border:1px solid var(--line);box-shadow:var(--shadow);border-radius:16px}
+body.m-customer nav{background:var(--card);border:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.06);backdrop-filter:none;-webkit-backdrop-filter:none}
+
+/* ===== ٤) الأزرار والاختيارات ===== */
+body.m-customer .btn{background:var(--gold);color:var(--on-gold);border:0;box-shadow:none;border-radius:12px;font-weight:600}
+body.m-customer .btn:hover:not(:disabled){filter:none;background:var(--gold2)}
+:root:not([data-theme="light"]) body.m-customer .btn:hover:not(:disabled){background:var(--gold2)}
+body.m-customer .btn.g{background:transparent;color:var(--ink);border:1px solid var(--line)}
+body.m-customer .btn.g:hover{background:var(--card2);border-color:var(--line)}
+body.m-customer .btn:disabled{background:var(--card2);color:var(--mute)}
+body.m-customer .btn[style*="--ok"]{background:var(--gold);color:var(--on-gold)}
+body.m-customer .chip{background:transparent;border:1px solid var(--line);color:var(--ink)}
+body.m-customer .chip.sel{background:var(--mint-tint);color:var(--gold2);border-color:var(--mint);font-weight:600;box-shadow:none}
+body.m-customer .hubbar .chip.sel{box-shadow:none}
+body.m-customer button.row:hover,body.m-customer .chip:hover:not(:disabled):not(.sel){border-color:var(--mint);transform:none}
+body.m-customer .tag{background:var(--mint-tint);color:var(--gold2);border:0}
+body.m-customer input,body.m-customer select,body.m-customer textarea{background:var(--card);border:1px solid var(--line)}
+body.m-customer input:focus,body.m-customer select:focus,body.m-customer textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--mint-tint)}
+body.m-customer nav button.on{color:var(--gold2);background:var(--mint-tint);box-shadow:none}
+body.m-customer nav button.on::after{background:var(--gold)}
+body.m-customer a{color:var(--gold)}
+
+/* ===== ٥) العناوين وشاشة الدخول: لون مصمت بدل النص المتدرج ===== */
+body.m-customer .hero h1,body.m-customer .hm-head h1,body.m-customer .me-bv{background:none;color:var(--ink);-webkit-text-fill-color:currentColor}
+body.m-customer .me-nm{color:var(--ink)}
+:root body.m-customer .emblem{background:var(--mint-tint);border:1px solid var(--mint-line);box-shadow:none;color:var(--gold2)}
+
+/* ===== ٦) كارت العضوية: أخضر غامق مصمت + منت ===== */
+:root body.m-customer .vip{background:var(--deep);color:var(--deep-ink);box-shadow:none;border:0;transform:none}
+body.m-customer .vip::before,body.m-customer .vip::after,body.m-customer .vip .sheen{display:none}
+body.m-customer .vip-tier{background:var(--mint);color:#0F231B}
+body.m-customer .vip-bar{background:rgba(255,255,255,.14)}
+body.m-customer .vip-bar i{background:var(--mint)}
+body.m-customer .vip-foot,body.m-customer .vip-pts small{opacity:.75}
+
+/* ===== ٧) الرئيسية ===== */
+body.m-customer .hm-live{background:var(--mint-tint);border:1px solid var(--mint-line);box-shadow:none;animation:none}
+body.m-customer .hm-code{color:var(--gold2)}
+body.m-customer .hm-go{color:var(--gold)}
+body.m-customer .hm-gift{border-color:var(--mint-line)}
+body.m-customer .hm-refc,body.m-customer .hm-miss{background:var(--mint-tint);border-color:var(--mint-line)}
+body.m-customer .hm-mini{background:var(--card);border-color:var(--line)}
+body.m-customer .hm-mini-ico,body.m-customer .hm-refc-i{background:var(--mint-tint)}
+body.m-customer .hm-catalog{background:var(--card);border:1px solid var(--line);color:var(--gold2)}
+body.m-customer .av{background:var(--mint);color:#0F231B}
+body.m-customer .av-cam{background:var(--deep);color:var(--mint)}
+body.m-customer .hm-head .av{box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--mint-line)}
+body.m-customer .nearbox{background:var(--mint-tint)}
+body.m-customer .me-hero{background:var(--card);background-image:none;border:1px solid var(--line);box-shadow:none}
+body.m-customer .me-hero::before{display:none}
+body.m-customer .toast{backdrop-filter:none;-webkit-backdrop-filter:none}
+
+/* ===== ٨) شاشة الترحيب والمساعد ===== */
+body.m-customer #wob{background:var(--bg)}
+body.m-customer #wob .wb-bub,body.m-customer #wob .wb-bub::before{box-shadow:none}
+body.m-customer .ai-fab.mc-fab,body.m-customer .ai-orb.mc-o{background:var(--mint-tint);border:1.5px solid var(--mint);box-shadow:0 2px 8px rgba(0,0,0,.12)}
+body.m-customer .ai-orb,body.m-customer .ai-btn,body.m-customer .ai-send,body.m-customer .u{background:var(--gold);color:var(--on-gold)}
+body.m-customer .ai-card{background:var(--card2);border-color:var(--mint-line)}
+
+/* ===== ٩) شريط تنزيل التطبيق ===== */
+body.m-customer{--cta-grad:var(--mint-tint);--cta-ink:var(--ink);--cta-btn:var(--gold);--cta-btn-ink:var(--on-gold)}
+body.m-customer .ic-bar{box-shadow:none;border:1px solid var(--mint-line)}
+body.m-customer .ic-bar button.ic-go{font-weight:600}
+body.m-customer .ic-bar .ic-x{color:var(--mute)}
+
+/* ===== ١٠) منت فاتح خالص: الأزرار والكارت ===== */
+body.m-customer .btn,body.m-customer .btn[style*="--ok"],body.m-customer .ai-btn,body.m-customer .ai-send,body.m-customer .u,body.m-customer .ai-orb{background:var(--mint-btn);color:var(--mint-ink)}
+body.m-customer .btn:hover:not(:disabled),:root:not([data-theme="light"]) body.m-customer .btn:hover:not(:disabled){background:var(--mint-btn-h)}
+body.m-customer .btn.g{background:transparent;color:var(--ink)}
+body.m-customer .btn:disabled{background:var(--card2);color:var(--mute)}
+body.m-customer{--cta-btn:var(--mint-btn);--cta-btn-ink:var(--mint-ink);--cta-grad:var(--mint-tint)}
+:root[data-theme="light"] body.m-customer .vip{border:1px solid var(--mint-line)}
+:root[data-theme="light"] body.m-customer .vip-tier{background:#FFFFFF;color:var(--mint-ink)}
+:root[data-theme="light"] body.m-customer .vip-bar{background:rgba(30,68,54,.10)}
+:root[data-theme="light"] body.m-customer .vip-bar i{background:#7FCBA9}
+:root[data-theme="light"] body.m-customer .av-cam{background:var(--mint-ink)}
