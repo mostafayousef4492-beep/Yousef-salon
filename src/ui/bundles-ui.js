@@ -61,10 +61,11 @@ BN.swapHtml=function(b,bd){const sw=BN.swaps(bd,b.s),nm=id=>{const s=BN.SV.find(
     return`<div class="m" style="padding-top:4px">${cur?`${esc(f.name)} ← بدلتها بـ <b>${esc(nm(cur))}</b>`:esc(f.name)} <select aria-label="بدّل ${esc(f.name)}" onchange="BN.swapTo(${f.id},this.value)" style="width:auto;display:inline-block"><option value="">بدّل بنفس السعر…</option>${cur?`<option value="${f.id}">رجّع «${esc(f.name)}»</option>`:""}${o.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select></div>`}).join("");
   return rows?`<div style="margin-top:6px"><div class="m"><b>تبديل جوه الباقة</b> (بنفس السعر بالظبط، والباقة بتفضل بسعرها)</div>${rows}</div>`:""};
 BN.summary=function(b,SV,fm,rd){const c=BN.calc(b,SV);if(!c.bd)return"";BN.cur=b;BN.rd=rd||null;
+  const gx=BN_GROOM(c.bd)?Math.max(0,1300-(+c.bd.full||0)):0;   // باقة العريس: نفس السعر القديم (١٣٠٠) اللي على الكارت
   return`<div class="box" style="margin:10px 0;border-color:var(--gold,#c9a24a)"><b>🎁 ${esc(c.bd.name)}</b>
 ${BN.slots(c.bd).map(s=>{const o=(s.options||[]).find(x=>b.s.includes(x.id)),base=BN.baseOpt(s),d=o&&base?+o.price-+base.price:0;return`<div class="m" style="padding-top:4px">${esc(s.group)}: <b>${o?esc(o.name):"اختار نوع من الخدمات تحت"}</b>${d>0?` · زيادة ${fm(d)} عن «${esc(base.name)}»`:d<0?` · أرخص ${fm(-d)} من «${esc(base.name)}»`:""}</div>`}).join("")}
-${BN.swapHtml(b,c.bd)}<div style="display:flex;justify-content:space-between;padding-top:6px"><span>الخدمات دي كلها لوحدها</span><span>${fm(c.full)}</span></div>
-<div style="display:flex;justify-content:space-between"><span>خصم الباقة</span><b style="color:var(--ok,#2ea66b)">− ${fm(c.saving)}</b></div>
+${BN.swapHtml(b,c.bd)}<div style="display:flex;justify-content:space-between;padding-top:6px"><span>الخدمات دي كلها لوحدها</span><span>${fm(c.full+gx)}</span></div>
+<div style="display:flex;justify-content:space-between"><span>خصم الباقة</span><b style="color:var(--ok,#2ea66b)">− ${fm(c.saving+gx)}</b></div>
 <div style="display:flex;justify-content:space-between;border-top:1px solid var(--line,#2a2f3a);margin-top:6px;padding-top:6px"><b>الإجمالي بعد الباقة</b><b>${fm(c.total)}</b></div></div>`};
 
 // بعد ما التذكرة تتحجز: نربط الباقة بيها (السيرفر بيتأكد إن الخدمات مطابقة). phone للزائر من غير حساب.
