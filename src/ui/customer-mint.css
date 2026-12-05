@@ -1,86 +1,112 @@
-/* ui/customer-mint.css — ألوان تطبيق العملاء: أوف وايت + منت جرين
+/* ui/customer-mint.css — هوية تطبيق العملاء: أوف وايت + منت جرين
+   مبدأ التصميم: ألوان مصمتة، لون مميز واحد (منت)، أخضر غامق للتباين، بدون تدرجات ولا لمعة ولا توهج.
    بيتحمّل آخر حاجة في index.html و book.html بس، فلوحة الإدارة والموظفين بيفضلوا بالذهبي.
    شكل فقط: لو الملف اتشال الألوان ترجع زي ما كانت. */
 
-/* ===== ١) الألوان: الوضع الفاتح (الافتراضي) — أوف وايت + منت ===== */
+/* ===== ١) الوضع الفاتح (الافتراضي) ===== */
 :root[data-theme="light"]{
-  --bg:#FAF8F3;--bg2:#F3F1EA;--side:#FFFFFF;--card:#FFFFFF;--card2:#F2F7F3;--card3:#E8F2EC;
-  --ink:#1B2A24;--mute:#64736C;
-  --gold:#2E9C74;--gold2:#1F7A5C;--gold3:#9FDCC3;--brass:var(--gold);--blue:var(--gold);
-  --on-gold:#0B2A20;--gold-soft:rgba(62,180,137,.13);
-  --ok:#1F7A57;
-  --line:rgba(27,42,36,.13);--line2:rgba(27,42,36,.07);
-  --glass:rgba(250,248,243,.9);--overlay:rgba(20,40,32,.35);
-  --shadow:0 10px 28px -22px rgba(20,70,50,.45);
-  --gold-grad:linear-gradient(135deg,#9BE6C8 0%,#5ACDA2 50%,#3EB489 100%);
-  --text-grad:linear-gradient(180deg,#2E9C74,#1F7A5C);
-  --hair:linear-gradient(90deg,transparent,rgba(62,180,137,.5),transparent);
-  --lift:inset 0 1px 0 rgba(255,255,255,.9);
-  --card-hi:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,0) 50%);
-  --mint-a:rgba(62,180,137,.22);--mint-b:rgba(62,180,137,.08);--mint-c:rgba(62,180,137,.5);
-  --vip-grad:linear-gradient(135deg,#C9F2E0 0%,#7FD9B6 40%,#3EB489 72%,#A6EBCF 100%);
-  --vip-ink:#0B2A20;
-  --cta-grad:linear-gradient(135deg,#5ACDA2,#9BE6C8);--cta-ink:#0B2A20;--cta-btn:#0B2A20;--cta-btn-ink:#FAF8F3;
+  --bg:#F6F4EE;          /* أوف وايت دافي (لون ورق) */
+  --bg2:#EFECE4;
+  --side:#FBFAF6;--card:#FDFCF9;--card2:#F1EFE8;--card3:#E9E6DD;
+  --ink:#1D2924;--mute:#6E7570;
+  --mint:#A9DDC6;        /* المنت الأساسي */
+  --mint-tint:#E4F3EB;   /* خلفية منت خفيفة */
+  --mint-line:#C6E7D7;
+  --gold:#2B7A5E;        /* أخضر منت غامق: أزرار وروابط */
+  --gold2:#1F5E48;--gold3:#C6E7D7;--brass:var(--gold);--blue:var(--gold);
+  --on-gold:#FFFFFF;--gold-soft:#E4F3EB;
+  --ok:#2B7A5E;
+  --line:#E2DED3;--line2:#EAE7DE;
+  --glass:#F6F4EE;--overlay:rgba(29,41,36,.4);
+  --shadow:0 1px 2px rgba(29,41,36,.05);
+  --deep:#1F4A3B;--deep-ink:#F6F4EE;
   color-scheme:light;
 }
 
-/* ===== ٢) الوضع الداكن — أخضر غامق + منت ===== */
+/* ===== ٢) الوضع الداكن ===== */
 :root:not([data-theme="light"]){
-  --bg:#0D1412;--bg2:#111A17;--side:#111A17;--card:#15201C;--card2:#1B2924;--card3:#203029;
-  --ink:#EEF5F1;--mute:#93A39C;
-  --gold:#5FD3A7;--gold2:#8FE6C4;--gold3:#2F8F6B;--brass:var(--gold);--blue:var(--gold);
-  --on-gold:#062018;--gold-soft:rgba(95,211,167,.13);
-  --line:rgba(255,255,255,.10);--line2:rgba(255,255,255,.06);
-  --glass:rgba(13,20,18,.86);--overlay:rgba(3,8,6,.62);
-  --gold-grad:linear-gradient(135deg,#9BE6C8 0%,#5FD3A7 50%,#36A87E 100%);
-  --text-grad:linear-gradient(180deg,#9BE6C8,#5FD3A7);
-  --hair:linear-gradient(90deg,transparent,rgba(95,211,167,.5),transparent);
-  --mint-a:rgba(95,211,167,.2);--mint-b:rgba(95,211,167,.07);--mint-c:rgba(95,211,167,.45);
-  --vip-grad:linear-gradient(135deg,#B8F0DA 0%,#6FD9B1 40%,#2F9E76 72%,#8FE6C4 100%);
-  --vip-ink:#062018;
-  --cta-grad:linear-gradient(135deg,#5FD3A7,#9BE6C8);--cta-ink:#062018;--cta-btn:#062018;--cta-btn-ink:#EEF5F1;
+  --bg:#111614;--bg2:#151B18;--side:#151B18;--card:#18201C;--card2:#1F2823;--card3:#25302A;
+  --ink:#ECEFEA;--mute:#99A29D;
+  --mint:#8FD0B3;--mint-tint:#1E2C26;--mint-line:#2C4238;
+  --gold:#8FD0B3;--gold2:#A9DDC6;--gold3:#2C4238;--brass:var(--gold);--blue:var(--gold);
+  --on-gold:#0F231B;--gold-soft:#1E2C26;
+  --ok:#8FD0B3;
+  --line:#28312C;--line2:#212A25;
+  --glass:#111614;--overlay:rgba(0,0,0,.6);
+  --shadow:none;
+  --deep:#1F3A30;--deep-ink:#ECEFEA;
 }
 
-/* ===== ٣) الأزرار والاختيارات ===== */
-body.m-customer .btn{background:var(--gold-grad);color:var(--on-gold);border:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 8px 18px -12px rgba(30,120,90,.7)}
-body.m-customer .btn.g{background:transparent;color:var(--gold2);border:1px solid var(--line);box-shadow:none}
-body.m-customer .btn.g:hover{background:var(--gold-soft);border-color:var(--gold)}
-body.m-customer .btn:disabled{background:var(--card2);color:var(--mute);box-shadow:none}
-body.m-customer .chip.sel{background:var(--gold-grad);color:var(--on-gold);border-color:var(--gold)}
-body.m-customer .hubbar .chip.sel{box-shadow:0 8px 18px -12px rgba(30,120,90,.8)}
-body.m-customer .tag{background:var(--gold-soft);color:var(--gold2)}
-body.m-customer input:focus,body.m-customer select:focus,body.m-customer textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-soft)}
-body.m-customer nav button.on{color:var(--gold2);background:var(--gold-soft)}
+/* ===== ٣) شيل الزخرفة: تدرجات، لمعة، توهج، زجاج ===== */
+body.m-customer{
+  --gold-grad:var(--gold);--hair:var(--line);--card-hi:none;--lift:0 0 0 transparent;
+}
+body.m-customer header.top{background:var(--bg);border-bottom:1px solid var(--line);backdrop-filter:none;-webkit-backdrop-filter:none}
+body.m-customer .pole{display:none}
+body.m-customer #brand,body.m-customer #brand span{color:var(--ink)}
+body.m-customer h2::after{background:var(--line);opacity:1}
+body.m-customer .kpi::before{display:none}
+body.m-customer .box,body.m-customer .row,body.m-customer .card,body.m-customer .ticket{background:var(--card);background-image:none;border:1px solid var(--line);box-shadow:var(--shadow);border-radius:16px}
+body.m-customer nav{background:var(--card);border:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.06);backdrop-filter:none;-webkit-backdrop-filter:none}
+
+/* ===== ٤) الأزرار والاختيارات ===== */
+body.m-customer .btn{background:var(--gold);color:var(--on-gold);border:0;box-shadow:none;border-radius:12px;font-weight:600}
+body.m-customer .btn:hover:not(:disabled){filter:none;background:var(--gold2)}
+:root:not([data-theme="light"]) body.m-customer .btn:hover:not(:disabled){background:var(--gold2)}
+body.m-customer .btn.g{background:transparent;color:var(--ink);border:1px solid var(--line)}
+body.m-customer .btn.g:hover{background:var(--card2);border-color:var(--line)}
+body.m-customer .btn:disabled{background:var(--card2);color:var(--mute)}
+body.m-customer .btn[style*="--ok"]{background:var(--gold);color:var(--on-gold)}
+body.m-customer .chip{background:transparent;border:1px solid var(--line);color:var(--ink)}
+body.m-customer .chip.sel{background:var(--mint-tint);color:var(--gold2);border-color:var(--mint);font-weight:600;box-shadow:none}
+body.m-customer .hubbar .chip.sel{box-shadow:none}
+body.m-customer button.row:hover,body.m-customer .chip:hover:not(:disabled):not(.sel){border-color:var(--mint);transform:none}
+body.m-customer .tag{background:var(--mint-tint);color:var(--gold2);border:0}
+body.m-customer input,body.m-customer select,body.m-customer textarea{background:var(--card);border:1px solid var(--line)}
+body.m-customer input:focus,body.m-customer select:focus,body.m-customer textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--mint-tint)}
+body.m-customer nav button.on{color:var(--gold2);background:var(--mint-tint);box-shadow:none}
 body.m-customer nav button.on::after{background:var(--gold)}
-:root[data-theme="light"] body.m-customer nav{box-shadow:0 14px 34px -18px rgba(20,70,50,.3)}
+body.m-customer a{color:var(--gold)}
 
-/* ===== ٤) العناوين وشاشة الدخول ===== */
-body.m-customer .hero h1,body.m-customer .hm-head h1,body.m-customer .me-bv{background:var(--text-grad);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
-:root body.m-customer .emblem{background:radial-gradient(circle at 30% 18%,var(--mint-a),var(--mint-b) 68%),var(--card);border-color:var(--gold3);box-shadow:0 0 0 7px var(--mint-b),0 0 0 8px var(--gold-soft),0 20px 36px -18px rgba(20,70,50,.45)}
+/* ===== ٥) العناوين وشاشة الدخول: لون مصمت بدل النص المتدرج ===== */
+body.m-customer .hero h1,body.m-customer .hm-head h1,body.m-customer .me-bv{background:none;color:var(--ink);-webkit-text-fill-color:currentColor}
+body.m-customer .me-nm{color:var(--ink)}
+:root body.m-customer .emblem{background:var(--mint-tint);border:1px solid var(--mint-line);box-shadow:none;color:var(--gold2)}
 
-/* ===== ٥) كارت العضوية (VIP) ===== */
-body.m-customer .vip{background:var(--vip-grad);color:var(--vip-ink);box-shadow:0 30px 60px -24px rgba(46,156,116,.55),inset 0 1px 0 rgba(255,255,255,.5)}
-body.m-customer .vip-tier{background:rgba(6,32,24,.88);color:#9BE6C8}
-body.m-customer .vip-bar{background:rgba(6,32,24,.18)}
-body.m-customer .vip-bar i{background:var(--vip-ink)}
+/* ===== ٦) كارت العضوية: أخضر غامق مصمت + منت ===== */
+:root body.m-customer .vip{background:var(--deep);color:var(--deep-ink);box-shadow:none;border:0;transform:none}
+body.m-customer .vip::before,body.m-customer .vip::after,body.m-customer .vip .sheen{display:none}
+body.m-customer .vip-tier{background:var(--mint);color:#0F231B}
+body.m-customer .vip-bar{background:rgba(255,255,255,.14)}
+body.m-customer .vip-bar i{background:var(--mint)}
+body.m-customer .vip-foot,body.m-customer .vip-pts small{opacity:.75}
 
-/* ===== ٦) الرئيسية: الدور الحالي والكروت ===== */
-body.m-customer .hm-live{background:linear-gradient(135deg,var(--mint-a),var(--mint-b));border-color:var(--mint-c)}
-body.m-customer .hm-code,body.m-customer .hm-go{color:var(--gold2)}
-body.m-customer .hm-gift{border-color:var(--mint-c)}
-body.m-customer .hm-refc,body.m-customer .hm-miss{border-color:var(--mint-c);background:linear-gradient(135deg,var(--mint-a),transparent 70%),var(--card)}
-body.m-customer .hm-mini-ico,body.m-customer .hm-refc-i{background:var(--gold-soft)}
-body.m-customer .hm-catalog{border-color:var(--gold3);background:linear-gradient(110deg,var(--card2),var(--card));color:var(--gold2)}
-body.m-customer .av{background:var(--gold-grad);color:var(--on-gold)}
-body.m-customer .av-cam{background:var(--on-gold);color:#9BE6C8}
-body.m-customer .hm-head .av{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--gold),0 8px 24px -6px var(--mint-c)}
-body.m-customer .nearbox{background:var(--gold-soft)}
-body.m-customer .me-hero{background-image:radial-gradient(420px 180px at 100% 0,var(--mint-a),transparent 70%),var(--card-hi)}
-@keyframes wglow{50%{box-shadow:0 0 0 6px rgba(62,180,137,.14),0 10px 30px -12px rgba(62,180,137,.5)}}
+/* ===== ٧) الرئيسية ===== */
+body.m-customer .hm-live{background:var(--mint-tint);border:1px solid var(--mint-line);box-shadow:none;animation:none}
+body.m-customer .hm-code{color:var(--gold2)}
+body.m-customer .hm-go{color:var(--gold)}
+body.m-customer .hm-gift{border-color:var(--mint-line)}
+body.m-customer .hm-refc,body.m-customer .hm-miss{background:var(--mint-tint);border-color:var(--mint-line)}
+body.m-customer .hm-mini{background:var(--card);border-color:var(--line)}
+body.m-customer .hm-mini-ico,body.m-customer .hm-refc-i{background:var(--mint-tint)}
+body.m-customer .hm-catalog{background:var(--card);border:1px solid var(--line);color:var(--gold2)}
+body.m-customer .av{background:var(--mint);color:#0F231B}
+body.m-customer .av-cam{background:var(--deep);color:var(--mint)}
+body.m-customer .hm-head .av{box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--mint-line)}
+body.m-customer .nearbox{background:var(--mint-tint)}
+body.m-customer .me-hero{background:var(--card);background-image:none;border:1px solid var(--line);box-shadow:none}
+body.m-customer .me-hero::before{display:none}
+body.m-customer .toast{backdrop-filter:none;-webkit-backdrop-filter:none}
 
-/* ===== ٧) شاشة الترحيب والمساعد ===== */
-body.m-customer #wob{background:radial-gradient(700px 420px at 50% 8%,var(--mint-a),transparent 70%),var(--bg)}
-body.m-customer .ai-fab.mc-fab,body.m-customer .ai-orb.mc-o{background:radial-gradient(circle at 30% 25%,var(--card2),var(--card));border-color:var(--gold)}
-body.m-customer .ai-fab.mc-fab{box-shadow:0 12px 28px -8px var(--mint-c)}
-body.m-customer .ai-orb,body.m-customer .ai-btn,body.m-customer .ai-send,body.m-customer .u{background:var(--gold-grad);color:var(--on-gold)}
-body.m-customer .ai-card{background:linear-gradient(160deg,var(--gold-soft),var(--card2) 60%)}
+/* ===== ٨) شاشة الترحيب والمساعد ===== */
+body.m-customer #wob{background:var(--bg)}
+body.m-customer #wob .wb-bub,body.m-customer #wob .wb-bub::before{box-shadow:none}
+body.m-customer .ai-fab.mc-fab,body.m-customer .ai-orb.mc-o{background:var(--mint-tint);border:1.5px solid var(--mint);box-shadow:0 2px 8px rgba(0,0,0,.12)}
+body.m-customer .ai-orb,body.m-customer .ai-btn,body.m-customer .ai-send,body.m-customer .u{background:var(--gold);color:var(--on-gold)}
+body.m-customer .ai-card{background:var(--card2);border-color:var(--mint-line)}
+
+/* ===== ٩) شريط تنزيل التطبيق ===== */
+body.m-customer{--cta-grad:var(--mint-tint);--cta-ink:var(--ink);--cta-btn:var(--gold);--cta-btn-ink:var(--on-gold)}
+body.m-customer .ic-bar{box-shadow:none;border:1px solid var(--mint-line)}
+body.m-customer .ic-bar button.ic-go{font-weight:600}
+body.m-customer .ic-bar .ic-x{color:var(--mute)}
