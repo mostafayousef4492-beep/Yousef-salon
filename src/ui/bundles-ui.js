@@ -49,10 +49,12 @@ BN.calc=function(b,SV){const sv=SV.filter(x=>b.s.includes(x.id)),full=sv.reduce(
 BN.star=(b,id)=>b.bd&&BN.get(b.bd)&&(BN.all(BN.get(b.bd)).includes(id)||Object.values(BN.swaps(BN.get(b.bd),b.s)).includes(id))?"★ ":"";
 
 // كروت الباقات (fn = اسم دالة الاختيار في الصفحة) + ملخص الحساب لما تكون باقة مختارة
+// باقة العريس بس: «من» على السعر الحالي + سعر قديم ثابت 1300 (الباقي زي ما هو)
+const BN_GROOM=x=>x.id===2||String(x.name||"").trim()==="باقة العريس";
 BN.html=function(b,fn,fm){
   if(!BN.L.length)return"";
   const sel="border-color:var(--gold,#c9a24a);box-shadow:0 0 0 2px var(--gold,#c9a24a) inset;";
-  return`<h2>الباقات <span class="m">(أوفر من الخدمات لوحدها)</span></h2>`+BN.L.map(x=>`<button class="row" style="cursor:pointer;width:100%;text-align:right;${b.bd==x.id?sel:""}" onclick="${fn}(${x.id})"><div><b>${esc(x.name)}</b><div class="m">${BN.names(x)}</div>${x.description?`<div class="m">${esc(x.description)}</div>`:""}</div><div style="text-align:left"><s class="m">${BN.slots(x).length?"من ":""}${fm(x.full)}</s><br><b>${BN.slots(x).length?"من ":""}${fm(x.price)}</b><br><span class="tag">وفّر ${fm(x.saving)}</span></div></button>`).join("")};
+  return`<h2>الباقات <span class="m">(أوفر من الخدمات لوحدها)</span></h2>`+BN.L.map(x=>{const g=BN_GROOM(x),old=g?1300:x.full,from=(BN.slots(x).length||g)?"من ":"";return `<button class="row" style="cursor:pointer;width:100%;text-align:right;${b.bd==x.id?sel:""}" onclick="${fn}(${x.id})"><div><b>${esc(x.name)}</b><div class="m">${BN.names(x)}</div>${x.description?`<div class="m">${esc(x.description)}</div>`:""}</div><div style="text-align:left"><s class="m">${BN.slots(x).length?"من ":""}${fm(old)}</s><br><b>${from}${fm(x.price)}</b><br><span class="tag">وفّر ${fm(old-x.price)}</span></div></button>`}).join("")};
 
 BN.swapHtml=function(b,bd){const sw=BN.swaps(bd,b.s),nm=id=>{const s=BN.SV.find(x=>x.id==id);return s?s.name:""};
   const rows=(bd.services||[]).map(f=>{const o=BN.swapOpts(bd,b.s,f.id),cur=sw[f.id];if(!o.length&&!cur)return"";
