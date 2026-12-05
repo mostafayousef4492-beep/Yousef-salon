@@ -43,7 +43,7 @@ ${(st.items||[]).map(x=>`<div class="row" style="align-items:center"><div style=
 
 async function sasCfg(k,v){const c=Object.assign({commission:true,assistants:true},SAS.st.cfg||{});c[k]=v;const{error}=await sb.rpc("setaside_cfg_set",{p_commission:c.commission,p_assistants:c.assistants});if(error){toast(sasErr(error));return V.sas()}toast("اتحفظ ✓");V.sas()}
 async function sasDo(){if(!await askConfirm("تجنّب النهارده وتطلّعها من الدرج؟"))return;
-  const{data,error}=await sb.rpc("setaside_do",{p_day:SAS.day,p_commission:SAS.all?SAS.commM:SAS.comm,p_from:SAS.all?SAS.day.slice(0,8)+"01":null});if(error)return toast(sasErr(error));toast("اتجنّب "+sasN(data.total)+" ✓");V.sas()}
+  const{data,error}=await sb.rpc("setaside_do",{p_day:SAS.day,p_commission:SAS.all?SAS.commM:SAS.comm,p_from:SAS.all?SAS.day.slice(0,8)+"01":null,p_comm_today:SAS.comm});if(error)return toast(sasErr(error));toast("اتجنّب "+sasN(data.total)+" ✓");V.sas()}
 async function sasUndo(){if(!await askConfirm("تلغي تجنيب النهارده؟ هيتشال من المجنَّب وبيرجع للدرج."))return;const{error}=await sb.rpc("setaside_undo",{p_day:SAS.day});if(error)return toast(sasErr(error));toast("اتلغى ✓");V.sas()}
 async function sasSpend(id,name,bal,bucket){const v=await askInput("اتصرف كام من «"+name+"»؟ (المتاح "+sasN(bal)+")",String(bal));if(v==null)return;const a=parseFloat(v);if(!(a>0))return toast("اكتب مبلغ صحيح");
   const ex=id?await askConfirm("تسجّله كمصروف «"+name+"» من برا الدرج؟\n(اختار موافق لو دفعته فعلًا، وإلغاء لو مش عايز يتسجّل مصروف)"):false;

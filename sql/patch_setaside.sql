@@ -14,6 +14,7 @@ create table if not exists public.setaside_log (
   id bigserial primary key,
   day date not null,
   kind text not null check (kind in ('fixed', 'commission', 'assistant', 'spend')),
+  batch uuid,                                    -- كل ضغطة تجنيب ليها رقم، عشان الإلغاء يشيلها كلها
   bucket text,                                   -- للصنايعية/المساعدين (item_id فاضي): commission | assistant
   item_id bigint references public.setaside_items(id) on delete set null,
   label text not null,
@@ -28,6 +29,7 @@ create index if not exists setaside_log_item on public.setaside_log (item_id);
 create unique index if not exists setaside_fixed_once on public.setaside_log (day, item_id) where kind = 'fixed';
 -- لو الملف اتشغّل قبل كده بنسخته القديمة
 alter table public.setaside_log add column if not exists bucket text;
+alter table public.setaside_log add column if not exists batch uuid;
 alter table public.setaside_log drop constraint if exists setaside_log_kind_check;
 alter table public.setaside_log add constraint setaside_log_kind_check check (kind in ('fixed', 'commission', 'assistant', 'spend'));
 update public.setaside_log set bucket = 'commission' where item_id is null and bucket is null;
@@ -77,9 +79,12 @@ end $$;
 
 -- جنّب النهارده: بيطلّع الثابت اليومي لكل بند لسه ماتجنّبش + فرق العمولة (p_commission = عمولة النهارده لحد دلوقتي)، وبيسجّل سحب واحد من الدرج
 drop function if exists public.setaside_do(date, numeric);
-create or replace function public.setaside_do(p_day date, p_commission numeric default 0, p_from date default null) returns jsonb
+drop function if exists public.setaside_do(date, numeric, date, numeric);
+-- الأيام الفايتة: سحبتها بتتسجّل «من فلوس أيام فاتت» (prev_day) فمبتدخلش في حركة النهارده وصافي النهارده. وتجنيب النهارده نفسه سحبة عادية.
+create or replace function public.setaside_do(p_day date, p_commission numeric default 0, p_from date default null, p_comm_today numeric default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare v_dim int := extract(day from (date_trunc('month', p_day) + interval '1 month - 1 day'))::int; v_fixed numeric := 0; v_comm numeric := 0; v_asst numeric := 0; v_cc boolean := coalesce((select commission from setaside_cfg where id = 1), true); v_ca boolean := coalesce((select assistants from setaside_cfg where id = 1), true); v_from date := least(coalesce(p_from, p_day), p_day); d date; v_have numeric; v_move bigint; i record; v_logs bigint[] := '{}'; v_id bigint;
+declare v_dim int := extract(day from (date_trunc('month', p_day) + interval '1 month - 1 day'))::int; v_cc boolean := coalesce((select commission from setaside_cfg where id = 1), true); v_ca boolean := coalesce((select assistants from setaside_cfg where id = 1), true);
+  v_from date := least(coalesce(p_from, p_day), p_day); d date; v_have numeric; v_today_have numeric; v_comm numeric := 0; v_ct numeric := 0; v_batch uuid := gen_random_uuid(); v_now numeric; v_prev numeric; v_fixed numeric; v_asst numeric; v_cm numeric; v_move bigint; v_pmove bigint; i record;
 begin
   if not is_mgr() then raise exception 'غير مصرح'; end if;
   if p_day is null then raise exception 'اليوم مطلوب'; end if;
@@ -87,27 +92,36 @@ begin
   if date_trunc('month', v_from) <> date_trunc('month', p_day) then raise exception 'التجنيب من أول الشهر بس'; end if;
   for d in select g::date from generate_series(v_from, p_day, interval '1 day') g loop
     for i in select * from setaside_items where active and monthly > 0 and not exists (select 1 from setaside_log l where l.item_id = setaside_items.id and l.kind = 'fixed' and l.day = d) order by sort, id loop
-      insert into setaside_log(day, kind, item_id, label, amount) values (d, 'fixed', i.id, i.name, round(i.monthly / v_dim, 2)) returning id into v_id;
-      v_logs := v_logs || v_id; v_fixed := v_fixed + round(i.monthly / v_dim, 2);
+      insert into setaside_log(day, kind, item_id, label, amount, batch) values (d, 'fixed', i.id, i.name, round(i.monthly / v_dim, 2), v_batch);
     end loop;
   end loop;
-  select coalesce(sum(l.amount), 0) into v_have from setaside_log l where l.kind = 'commission' and l.day between v_from and p_day;
+  select coalesce(sum(l.amount), 0) into v_have from setaside_log l where l.kind = 'commission' and l.day between v_from and p_day and l.batch is distinct from v_batch;
   v_comm := round(greatest(coalesce(p_commission, 0), 0) - v_have, 2);
   if v_cc and v_comm > 0 then
-    insert into setaside_log(day, kind, item_id, bucket, label, amount) values (p_day, 'commission', null, 'commission', 'عمولات الصنايعية', v_comm) returning id into v_id; v_logs := v_logs || v_id;
+    -- جزء النهارده من العمولة (لو متبعت) بيتحسب سحبة عادية، والباقي من أيام فاتت
+    select coalesce(sum(l.amount), 0) into v_today_have from setaside_log l where l.kind = 'commission' and l.day = p_day;
+    v_ct := case when v_from = p_day then v_comm else least(v_comm, greatest(coalesce(p_comm_today, 0) - v_today_have, 0)) end;
+    if v_ct > 0 then insert into setaside_log(day, kind, item_id, bucket, label, amount, batch) values (p_day, 'commission', null, 'commission', 'عمولات الصنايعية', round(v_ct, 2), v_batch); end if;
+    if v_comm - v_ct > 0 then insert into setaside_log(day, kind, item_id, bucket, label, amount, batch) values (v_from, 'commission', null, 'commission', 'عمولات الصنايعية', round(v_comm - v_ct, 2), v_batch); end if;
   else v_comm := 0; end if;
   for d in select g::date from generate_series(v_from, p_day, interval '1 day') g where v_ca loop
     if not exists (select 1 from setaside_log l where l.kind = 'assistant' and l.day = d) then
       select round(coalesce(sum(salary), 0) / v_dim, 2) into v_have from profiles where role::text = 'assistant' and coalesce(salary, 0) > 0;
-      if v_have > 0 then
-        insert into setaside_log(day, kind, item_id, bucket, label, amount) values (d, 'assistant', null, 'assistant', 'مرتبات المساعدين', v_have) returning id into v_id; v_logs := v_logs || v_id; v_asst := v_asst + v_have;
-      end if;
+      if v_have > 0 then insert into setaside_log(day, kind, item_id, bucket, label, amount, batch) values (d, 'assistant', null, 'assistant', 'مرتبات المساعدين', v_have, v_batch); end if;
     end if;
   end loop;
-  if v_fixed + v_comm + v_asst <= 0 then raise exception 'مفيش جديد يتجنّب'; end if;
-  insert into cash_moves(day, kind, amount, category, note) values (p_day, 'withdraw', v_fixed + v_comm + v_asst, 'setaside', case when v_from < p_day then 'تجنيب من ' || v_from || ' لحد ' || p_day else 'تجنيب يومي' end || ': ثابت ' || v_fixed || ' + عمولات ' || v_comm || ' + مساعدين ' || v_asst) returning id into v_move;
-  update setaside_log set move_id = v_move where id = any (v_logs);
-  return jsonb_build_object('fixed', v_fixed, 'commission', v_comm, 'assistants', v_asst, 'total', v_fixed + v_comm + v_asst, 'move_id', v_move);
+  select coalesce(sum(amount) filter (where day = p_day), 0), coalesce(sum(amount) filter (where day < p_day), 0), coalesce(sum(amount) filter (where kind = 'fixed'), 0), coalesce(sum(amount) filter (where kind = 'assistant'), 0), coalesce(sum(amount) filter (where kind = 'commission'), 0)
+    into v_now, v_prev, v_fixed, v_asst, v_cm from setaside_log where batch = v_batch;
+  if v_now + v_prev <= 0 then raise exception 'مفيش جديد يتجنّب'; end if;
+  if v_now > 0 then
+    insert into cash_moves(day, kind, amount, category, note) values (p_day, 'withdraw', v_now, 'setaside', 'تجنيب النهارده') returning id into v_move;
+    update setaside_log set move_id = v_move where batch = v_batch and day = p_day;
+  end if;
+  if v_prev > 0 then
+    insert into cash_moves(day, kind, amount, category, note, prev_day) values (p_day, 'withdraw', v_prev, 'setaside', 'تجنيب أيام فاتت (من ' || v_from || ')', true) returning id into v_pmove;
+    update setaside_log set move_id = v_pmove where batch = v_batch and day < p_day;
+  end if;
+  return jsonb_build_object('fixed', v_fixed, 'commission', v_cm, 'assistants', v_asst, 'total', v_now + v_prev, 'today', v_now, 'prev', v_prev);
 end $$;
 
 -- صرف من المجنَّب (آخر الشهر): بيخصم من رصيد البند، ولو البند ثابت وعلّمت «سجّله مصروف» بيتسجّل مصروف من برا الدرج. العمولات بتتصرف من الرواتب/السلف فمبنسجّلش مصروف لها
@@ -166,19 +180,36 @@ end $$;
 -- إلغاء تجنيب يوم (لو ضغطت غلط): بيمسح سجل التجنيب وحركة السحب بتاعته. مش مسموح لو اليوم اتقفل
 create or replace function public.setaside_undo(p_day date) returns void
 language plpgsql security definer set search_path = public as $$
-declare v_moves bigint[];
+declare v_moves bigint[]; v_batches uuid[];
 begin
   if not is_mgr() then raise exception 'غير مصرح'; end if;
   if exists (select 1 from cash_closings c where c.day = p_day) then raise exception 'اليوم ده اتقفل'; end if;
-  select array_agg(distinct move_id) into v_moves from setaside_log where day = p_day and kind in ('fixed', 'commission', 'assistant') and move_id is not null;
-  -- لو التجنيب كان «من أول الشهر» فبيتشال كله مع بعض (حركة السحب واحدة)
-  delete from setaside_log where kind in ('fixed', 'commission', 'assistant') and (move_id = any (coalesce(v_moves, '{}')) or day = p_day);
+  select array_agg(distinct batch) into v_batches from setaside_log where day = p_day and kind in ('fixed', 'commission', 'assistant') and batch is not null;
+  select array_agg(distinct move_id) into v_moves from setaside_log
+    where kind in ('fixed', 'commission', 'assistant') and move_id is not null and ((day = p_day) or batch = any (coalesce(v_batches, '{}')));
+  -- التجنيب «من أول الشهر» بيتشال كله مع بعض (سحبة النهارده وسحبة الأيام الفايتة)
+  delete from setaside_log where kind in ('fixed', 'commission', 'assistant') and (day = p_day or batch = any (coalesce(v_batches, '{}')) or move_id = any (coalesce(v_moves, '{}')));
   if v_moves is not null then delete from cash_moves where id = any (v_moves) and category = 'setaside'; end if;
   if exists (select 1 from setaside_log group by item_id, bucket having sum(amount) < 0) then
     raise exception 'مينفعش تلغي: اتصرف من الرصيد ده بعد التجنيب. الغي الصرف الأول';   -- الخطأ بيرجّع كل حاجة زي ما كانت
   end if;
 end $$;
 
-revoke all on function public.setaside_status(date), public.setaside_do(date, numeric, date), public.setaside_spend(bigint, numeric, boolean, text, date, text), public.setaside_item_save(bigint, text, numeric, boolean), public.setaside_item_delete(bigint), public.setaside_undo(date), public.setaside_cfg_set(boolean, boolean) from public, anon;
-grant execute on function public.setaside_status(date), public.setaside_do(date, numeric, date), public.setaside_spend(bigint, numeric, boolean, text, date, text), public.setaside_item_save(bigint, text, numeric, boolean), public.setaside_item_delete(bigint), public.setaside_undo(date), public.setaside_cfg_set(boolean, boolean) to authenticated;
+
+-- تصليح التجنيب القديم (اللي اتعمل «من أول الشهر» وكله نزل على النهارده): الجزء الخاص بأيام فاتت يتحوّل لسحبة «من فلوس أيام فاتت»
+do $$
+declare m record; v_past numeric; v_new bigint;
+begin
+  for m in select cm.id, cm.day, cm.amount from cash_moves cm where cm.category = 'setaside' and not cm.prev_day
+           and exists (select 1 from setaside_log l where l.move_id = cm.id and l.day < cm.day) loop
+    select sum(amount) into v_past from setaside_log where move_id = m.id and day < m.day;
+    insert into cash_moves(day, kind, amount, category, note, prev_day) values (m.day, 'withdraw', v_past, 'setaside', 'تجنيب أيام فاتت', true) returning id into v_new;
+    update setaside_log set move_id = v_new where move_id = m.id and day < m.day;
+    if m.amount - v_past > 0 then update cash_moves set amount = m.amount - v_past, note = 'تجنيب النهارده' where id = m.id;
+    else delete from cash_moves where id = m.id; end if;
+  end loop;
+end $$;
+
+revoke all on function public.setaside_status(date), public.setaside_do(date, numeric, date, numeric), public.setaside_spend(bigint, numeric, boolean, text, date, text), public.setaside_item_save(bigint, text, numeric, boolean), public.setaside_item_delete(bigint), public.setaside_undo(date), public.setaside_cfg_set(boolean, boolean) from public, anon;
+grant execute on function public.setaside_status(date), public.setaside_do(date, numeric, date, numeric), public.setaside_spend(bigint, numeric, boolean, text, date, text), public.setaside_item_save(bigint, text, numeric, boolean), public.setaside_item_delete(bigint), public.setaside_undo(date), public.setaside_cfg_set(boolean, boolean) to authenticated;
 notify pgrst, 'reload schema';
