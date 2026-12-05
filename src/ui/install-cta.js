@@ -6,9 +6,9 @@ if(standalone())return;
 let dip=null;
 const ua=navigator.userAgent,ios=/iphone|ipad|ipod/i.test(ua),inApp=/FBAN|FBAV|Instagram|Line\/|Snapchat|TikTok|; wv\)|WhatsApp/i.test(ua);
 const css=document.createElement("style");
-css.textContent=`.ic-bar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;margin:10px 14px 0;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,#C9A24B,#E8CB7C);color:#1a1405;box-shadow:0 6px 22px rgba(0,0,0,.35)}
+css.textContent=`.ic-bar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;margin:10px 14px 0;padding:12px 14px;border-radius:16px;background:var(--cta-grad,linear-gradient(135deg,#C9A24B,#E8CB7C));color:var(--cta-ink,#1a1405);box-shadow:0 6px 22px rgba(0,0,0,.35)}
 .ic-bar b{display:block;font-size:15px}.ic-bar span{font-size:12px;opacity:.85}
-.ic-bar .ic-t{flex:1}.ic-bar button.ic-go{border:0;border-radius:12px;padding:12px 18px;font:inherit;font-weight:800;font-size:15px;background:#1a1405;color:#F3EEE4;cursor:pointer;white-space:nowrap}
+.ic-bar .ic-t{flex:1}.ic-bar button.ic-go{border:0;border-radius:12px;padding:12px 18px;font:inherit;font-weight:800;font-size:15px;background:var(--cta-btn,#1a1405);color:var(--cta-btn-ink,#F3EEE4);cursor:pointer;white-space:nowrap}
 .ic-bar button.ic-x{border:0;background:none;color:#1a1405;font-size:22px;line-height:1;cursor:pointer;padding:0 2px}
 .ic-sheet{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
 .ic-sheet>div{width:100%;max-width:520px;background:var(--card,#141821);color:var(--ink,#F3EEE4);border-radius:20px 20px 0 0;padding:20px 18px 28px;line-height:1.9}
