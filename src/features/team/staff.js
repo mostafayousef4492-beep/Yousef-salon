@@ -60,10 +60,10 @@ function meHero(){const el=$("mehero");if(!el)return;
 const P=C.pn&&C.pn.id==me.id&&!C.pn.owner?C.pn:null,sm=P?P.s:null,hr=new Date().getHours(),gr=hr>=5&&hr<12?"صباح الخير":"مساء الخير",first=String(me.full_name||"").trim().split(/\s+/)[0]||"",
 RGL={day:"اليوم",week:"الأسبوع",month:"الشهر",custom:"الفترة"}[C.rg]||"الفترة",
 cf=can("view_own_finance"),cc=can("view_own_commission"),cs=can("view_own_sales"),n=x=>sm?fm(+x||0):"—";
-if(C.meOld===undefined&&cf){C.meOld=null;sb.rpc("staff_old_month").then(r=>{if(r&&r.data&&+r.data.rem>0){C.meOld=r.data;meHero()}}).catch(()=>{})}
+if(C.meOld===undefined&&cf){C.meOld=null;sb.rpc("staff_old_month").then(r=>{if(r&&r.data&&+r.data.rem!==0){C.meOld=r.data;meHero()}}).catch(()=>{})}
 if(C.meAv===undefined){C.meAv=null;sb.rpc("staff_profile",{p_staff:me.id}).then(r=>{if(r&&r.data&&r.data.avatar){C.meAv=r.data.avatar;meHero()}}).catch(()=>{})}
 const big=cf?{l:"صافي مستحقاتك — "+RGL,v:n(sm&&sm.net)}:cc?{l:"عمولتك — "+RGL,v:n(sm&&sm.commission)}:null;
-const st=[];if(cc&&cf)st.push(["العمولة",n(sm&&sm.commission)]);if(cs)st.push(["القصّات",sm?String(+sm.cuts||0):"—"]);if(cf)st.push(["السحب",n(sm&&sm.advances)]);if(cf&&C.meOld&&+C.meOld.rem>0)st.push(["باقيلك من "+mAr(C.meOld.period),fm(C.meOld.rem)]);if(C.meQ)st.push(["في الانتظار",String(C.meQ.w)]);
+const st=[];if(cc&&cf)st.push(["العمولة",n(sm&&sm.commission)]);if(cs)st.push(["القصّات",sm?String(+sm.cuts||0):"—"]);if(cf)st.push(["السحب",n(sm&&sm.advances)]);if(cf&&C.meOld&&+C.meOld.rem!==0)st.push([(+C.meOld.rem>0?"باقيلك من ":"عليك من ")+mAr(C.meOld.period),fm(C.meOld.rem)]);if(C.meQ)st.push(["في الانتظار",String(C.meQ.w)]);
 el.innerHTML=`<div class="me-hero"><div class="me-top">${avatarHtml({avatar:C.meAv,name:me.full_name},52,false)}<div class="me-id"><div class="me-gr">${gr}</div><div class="me-nm">${esc(first)}</div><span class="tag">${RL[me.role]||""}</span></div></div>${big?`<div class="me-big"><div class="me-bl">${big.l}</div><div class="me-bv">${big.v}</div></div>`:""}${st.length?`<div class="me-st">${st.map(x=>`<div><div class="me-sl">${x[0]}</div><div class="me-sv">${x[1]}</div></div>`).join("")}</div>`:""}</div>`}
 
 async function barberToday(){
