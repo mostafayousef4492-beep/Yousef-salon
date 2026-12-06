@@ -44,8 +44,9 @@ async function processBody(body, deps) {
       if (+m.timestamp && Date.now() / 1000 - +m.timestamp > 600) continue; // رسالة قديمة (إعادة تسليم متأخرة)
       const phone = wa.localPhone(m.from);
       const send = msg => deps.send(m.from, msg);
+      if (allow.length && !allow.includes(phone)) { console.log("ignored (not in WA_ALLOW)", m.from); continue; } // أول فحص: أي رقم خارج القايمة يتتجاهل (حتى الأجنبي وأحداث الاختبار)
       if (!phone) { await send({ type: "text", text: { body: "الحجز بالواتساب متاح للأرقام المصرية. كلّمنا على الصالون." } }); continue; }
-      if (allow.length && !allow.includes(phone)) { console.log("ignored (not in WA_ALLOW)", phone); continue; }
+      console.log("wa message", phone, m.type);
       // منع الرد المكرر لو Meta أعادت التسليم (لو الدالة مش موجودة نكمّل عادي)
       try { const first = await deps.rpc("bot_seen", { p_key: process.env.WA_BOT_KEY, p_id: m.id }); if (first === false) continue; } catch (e) { console.error("bot_seen", e.message); }
       let inp = { phone, name, kind: "other" };
