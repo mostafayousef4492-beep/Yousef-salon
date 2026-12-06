@@ -5,7 +5,7 @@
 //   WA_TOKEN         التوكن الدائم (System User)
 //   WA_PHONE_ID      Phone number ID
 //   WA_BOT_KEY       المفتاح اللي بيطلع من sql/patch_wa_bot.sql
-//   WA_ALLOW         (اختياري) أرقام مسموح لها بس، مفصولة بفاصلة، مثال 01012345678,01098765432 — فاضي = الكل
+//   WA_ALLOW         (اختياري) أرقام مسموح لها بس، مفصولة بفاصلة، مثال 01012345678 أو 201012345678 — فاضي = الكل
 //   WA_ENABLED       (اختياري) اكتب 0 لإيقاف البوت فورًا من غير حذف حاجة
 const crypto = require("crypto");
 const wa = require("./_wa");
@@ -37,7 +37,7 @@ async function sendWa(to, msg) {
 }
 
 async function processBody(body, deps) {
-  const allow = String(process.env.WA_ALLOW || "").split(",").map(s => s.trim()).filter(Boolean);
+  const allow = String(process.env.WA_ALLOW || "").split(",").map(s => wa.localPhone(s.trim())).filter(Boolean); // يقبل 01012345678 أو 201012345678
   for (const en of body.entry || []) for (const ch of en.changes || []) {
     const v = ch.value || {}; const name = v.contacts && v.contacts[0] && v.contacts[0].profile && v.contacts[0].profile.name;
     for (const m of v.messages || []) {

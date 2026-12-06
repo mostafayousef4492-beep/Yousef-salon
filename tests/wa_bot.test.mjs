@@ -90,6 +90,6 @@ await t('Webhook: توقيع غلط يترفض، صح يعدّي، رقم أجن
   await hook._processBody(body('201012345678', nowS), deps); assert.equal(out.length, 1); assert.equal(out[0][0], '201012345678');
   await hook._processBody(body('201012345678', nowS - 4000), deps); assert.equal(out.length, 1);
   await hook._processBody(body('971501234567', nowS), deps); assert.equal(out.length, 2); assert.match(out[1][1].text.body, /مصرية/);
-  process.env.WA_ALLOW = '01099999999'; await hook._processBody(body('201012345678', nowS), deps); assert.equal(out.length, 2); delete process.env.WA_ALLOW;
-  deps.rpc = async (n) => n === 'bot_seen' ? false : null; await hook._processBody(body('201012345678', nowS), deps); assert.equal(out.length, 2, 'إعادة تسليم متجاهلة'); });
+  process.env.WA_ALLOW = '01099999999'; await hook._processBody(body('201012345678', nowS), deps); assert.equal(out.length, 2); process.env.WA_ALLOW = '201012345678'; await hook._processBody(body('201012345678', nowS), deps); assert.equal(out.length, 3, 'الصيغة الدولية في WA_ALLOW بتشتغل'); delete process.env.WA_ALLOW;
+  deps.rpc = async (n) => n === 'bot_seen' ? false : null; await hook._processBody(body('201012345678', nowS), deps); assert.equal(out.length, 3, 'إعادة تسليم متجاهلة'); });
 console.log(`\n${pass} tests passed`);
