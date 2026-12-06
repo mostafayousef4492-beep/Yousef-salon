@@ -51,12 +51,16 @@ w.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><div class="shee
 <label class="svc-sw"><input id="sf-a" type="checkbox" ${x.active?"checked":""}><span>شغّالة — ظاهرة للعملاء وفي الكاشير</span></label>
 <label class="svc-sw"><input id="sf-rd" type="checkbox" ${x.redeemable?"checked":""}><span>العميل يقدر يشتريها بنقاط الولاء</span></label>
 <input id="sf-rp" type="number" min="1" inputmode="numeric" placeholder="عدد النقاط اللي تتستبدل بيها (فاضي = حسب السعر)" value="${x.redeem_points||""}">
+<label class="m" for="sf-cp">نسبة الحلاق % (اختياري)</label><input id="sf-cp" type="number" min="0" max="100" step="any" inputmode="decimal" placeholder="فاضي = نسبة الحلاق العادية" value="${x.comm_pct==null?"":x.comm_pct}">
+<div class="mut" style="font-size:.78rem;margin:2px 0 8px">لو كتبت نسبة تتطبق على الخدمة دي بس، والفواتير القديمة ما بتتغيرش.</div>
 <button class="btn" id="sf-s" style="width:100%" onclick="svcSave()">${id?"حفظ التعديل":"إضافة الخدمة"}</button></div>`;
 document.body.appendChild(w);setTimeout(()=>$("sf-n").focus(),60)}
 
 async function svcSave(){const n=$("sf-n").value.trim(),p=parseFloat($("sf-p").value),d=Math.round(+$("sf-d").value)||30;
 if(!n)return toast("اكتب اسم الخدمة");if(!(p>=0))return toast("اكتب سعر صحيح");
 const o={name:n,price:p,duration_min:d,category:$("sf-c").value.trim()||"قصات",description:$("sf-ds").value.trim()||null,active:$("sf-a").checked,redeemable:$("sf-rd").checked,redeem_points:$("sf-rp")&&$("sf-rp").value?Math.max(1,Math.round(+$("sf-rp").value)):null};
+{const cp=$("sf-cp")?$("sf-cp").value.trim():"";const was=C.svc.e&&C.svc.l.find(z=>z.id==C.svc.e);
+if(cp!==""){const v=+cp;if(!(v>=0&&v<=100)){toast("نسبة الحلاق لازم من 0 لـ 100");return}o.comm_pct=v}else if(!C.svc.e||(was&&was.comm_pct!=null))o.comm_pct=null}
 const b=$("sf-s");b.disabled=true;
 const{error}=C.svc.e?await sb.from("services").update(o).eq("id",C.svc.e):await sb.from("services").insert(o);
 b.disabled=false;if(error)return toast(error.message);svcClose();toast("تم الحفظ ✓");V.svc()}
