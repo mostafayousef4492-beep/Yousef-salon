@@ -11,8 +11,21 @@
 .galleryangles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:9px}
 .galleryangles button{border:1px solid var(--gold2);background:#17130d;color:var(--gold);border-radius:10px;padding:9px 5px;font-size:12px}
 .galleryangles button.active{background:linear-gradient(120deg,#b78c43,#f0d99a);color:#171109}.galleryangles button[hidden]{display:none}
+
+.tryon{position:fixed;inset:0;background:rgba(4,4,4,.94);z-index:90;display:none;overflow:auto;padding:14px}
+.tryon.open{display:block}
+.tryonin{max-width:560px;margin:0 auto 30px;background:#0e0e0e;border:1px solid var(--line);border-radius:18px;padding:14px}
+.tryonhead{display:flex;align-items:center;gap:10px;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:12px}
+.tryonhead h2{margin:0;font-size:17px}
+.tphoto{width:100%;max-height:46vh;object-fit:contain;border-radius:12px;background:#080808;display:block;margin:0 auto}
+.tnote{color:var(--muted);font-size:12.5px;line-height:1.8;margin:10px 0}
+.tnote.err{color:#ff9c9c}
+.trow{display:grid;gap:8px;margin-top:12px}
+.tspin{width:34px;height:34px;border:3px solid #2a2418;border-top-color:var(--gold);border-radius:50%;margin:22px auto;animation:tspin 1s linear infinite}
+@keyframes tspin{to{transform:rotate(360deg)}}
+.tcenter{text-align:center;color:var(--muted);font-size:13px}
 </style></head><body><main class="app"><header class="top"><div class="brandrow"><div class="mark">AY</div><div><div class="brand">SALON ABO YOUSEF</div><div class="sub">HAIR CUTS · FADES · BEARD STYLES</div></div></div><a class="iconbtn" href="/" style="text-decoration:none">→ التطبيق</a><button class="iconbtn" id="shareTop" aria-label="مشاركة">↗</button></header><section class="hero"><div class="heroText" style="position:static;background:none;padding:22px 16px"><h1>كتالوج القصات</h1><p>تصفّح أسماء القصات واللحية ووصف كل واحدة، وضيف اللي يعجبك للمفضلة واسأل عنه واتساب.</p></div></section><div class="searchrow"><input id="search" type="search" placeholder="ابحث باسم القصة بالعربي أو الإنجليزي…" aria-label="ابحث عن قصة"></div><nav class="chips" id="categories"></nav><div class="sectiontitle"><h2 id="sectionTitle">كل القصات</h2><span class="count" id="count"></span></div><section class="grid" id="grid"></section><footer class="footer">SALON ABO YOUSEF · 01061815828<br>الصور والأسماء إرشادية؛ بعضها من Pexels أو مولّد بالذكاء الاصطناعي ولا تمثل عملاء الصالون. الشكل النهائي بيتحدد مع الحلاق حسب شكل وجهك وشعرك.</footer></main>
-<section class="viewer" id="viewer" aria-modal="true" role="dialog"><div class="viewerinner"><header class="viewerhead"><button class="iconbtn" id="closeViewer">✕ إغلاق</button><div><h2 id="vName">Low Skin Fade</h2><div class="sub" id="vArabic">لو سكين فيد</div></div></header><section class="gallery" id="angleGallery" style="display:none"><img class="gallerymain" id="angleMain" alt="صورة القصة"><div class="galleryangles"><button data-angle="front" class="active">أمامي</button><button data-angle="side">جانبي</button><button data-angle="back">خلفي</button></div></section><section class="detail"><h3 id="dName">Low Skin Fade</h3><p id="dDesc"></p></section><button class="goldbtn" id="pick" style="display:none;width:100%;border:0;cursor:pointer;margin-bottom:8px">✓ ده الشكل اللي عايزه</button><a class="goldbtn" id="book" href="https://wa.me/201061815828" target="_blank" rel="noopener">احجز عبر واتساب</a><a class="outlinebtn" href="tel:+201061815828">اتصل بالصالون · 01061815828</a></div></section><div class="toast" id="toast"></div>
+<section class="viewer" id="viewer" aria-modal="true" role="dialog"><div class="viewerinner"><header class="viewerhead"><button class="iconbtn" id="closeViewer">✕ إغلاق</button><div><h2 id="vName">Low Skin Fade</h2><div class="sub" id="vArabic">لو سكين فيد</div></div></header><section class="gallery" id="angleGallery" style="display:none"><img class="gallerymain" id="angleMain" alt="صورة القصة"><div class="galleryangles"><button data-angle="front" class="active">أمامي</button><button data-angle="side">جانبي</button><button data-angle="back">خلفي</button></div></section><section class="detail"><h3 id="dName">Low Skin Fade</h3><p id="dDesc"></p></section><button class="goldbtn" id="pick" style="display:none;width:100%;border:0;cursor:pointer;margin-bottom:8px">✓ ده الشكل اللي عايزه</button><button class="goldbtn" id="tryon" style="display:none;width:100%;border:0;cursor:pointer;margin-bottom:8px">جرّبها على صورتك</button><a class="goldbtn" id="book" href="https://wa.me/201061815828" target="_blank" rel="noopener">احجز عبر واتساب</a><a class="outlinebtn" href="tel:+201061815828">اتصل بالصالون · 01061815828</a></div></section><section class="tryon" id="tryonSheet" aria-modal="true" role="dialog" aria-label="جرّب القصة على صورتك"><div class="tryonin"><header class="tryonhead"><button class="iconbtn" id="closeTryon">✕ إغلاق</button><div><h2 id="tName">جرّب القصة</h2><div class="sub">على صورتك · تجربة تقديرية</div></div></header><div id="tBody"></div></div></section><div class="toast" id="toast"></div>
 <script>
 const cuts=[
 ['Low Skin Fade','لو سكين فيد','Fades','منخفض','تدرّج منخفض يبدأ قريبًا من الأذن وينتهي بتحديد نظيف عند الجلد، مع شعر أطول بالأعلى.'],['Mid Fade','ميد فيد','Fades','متوسط','تدرّج متوسط يوازن بين الجوانب القصيرة وحجم الشعر بالأعلى.'],['High Fade','هاي فيد','Fades','مرتفع','تدرّج مرتفع وواضح يمنح القصة مظهرًا حادًا وعصريًا.'],['Skin Fade','سكين فيد','Fades','جلد','تدرّج يصل إلى الجلد تدريجيًا مع انتقال ناعم للأطوال الأعلى.'],['Bald Fade','بالد فيد','Fades','جلد','تدرّج شديد القصر يبدأ من الجلد ويصعد إلى الشعر الأطول.'],['Taper Fade','تيبر فيد','Fades','ناعم','تحديد تدريجي عند الصدغين والرقبة مع الاحتفاظ بمعظم كثافة الشعر.'],['Drop Fade','دروب فيد','Fades','منحني','تدرّج ينخفض خلف الأذن ليتبع انحناء الرأس.'],['Burst Fade','بيرست فيد','Fades','دائري','تدرّج نصف دائري حول الأذن، وغالبًا يُدمج مع الموليت أو الكيرلي.'],['Shadow Fade','شادو فيد','Fades','ناعم','تدرّج بظل خفيف وانتقالات أقل حدة من السكين فيد.'],['Temple Fade','تمبل فيد','Fades','الصدغ','تدرّج يتركز حول الصدغين وخط الشعر الأمامي.'],['Pompadour','بومبادور','Classic','كلاسيكي','شعر مرتفع ومصفف للخلف مع حجم واضح في مقدمة الرأس.'],['Quiff','كويف','Classic','عصري','مقدمة مرتفعة ومتحركة مع جوانب قصيرة أو متوسطة.'],['French Crop','فرنش كروب','Classic','قصير','شعر قصير textured مع غرة أمامية قصيرة وجوانب متدرجة.'],['Crew Cut','كرو كت','Classic','قصير','قصة عملية قصيرة، أطول قليلًا بالأعلى وأقصر على الجوانب.'],['Buzz Cut','باز كت','Classic','قصير جدًا','قصة موحدة وقصيرة جدًا وسهلة العناية.'],['Ivy League','آيفي ليج','Classic','مرتب','نسخة أطول من الكرو كت تسمح بتسريح جانبي أنيق.'],['Side Part','سايد بارت','Classic','كلاسيكي','فرق جانبي واضح مع شعر مرتب ومصفف.'],['Slick Back','سليك باك','Classic','خلفي','شعر متوسط الطول ممشط للخلف بمظهر أنيق.'],['Caesar Cut','قيصر','Classic','قصير','قصة قصيرة بغرة أمامية مستقيمة وقوام بسيط.'],['Textured Crop','تكستشر كروب','Classic','ملمس','طبقات قصيرة ذات ملمس واضح مع غرة مرنة.'],['Curly Crop','كيرلي كروب','Curly','كيرلي','تجعيدات قصيرة بالأعلى مع جوانب متدرجة.'],['Curly Fade','كيرلي فيد','Curly','كيرلي','تجعيدات بارزة بالأعلى وجوانب متدرجة.'],['Afro','أفرو','Curly','كثيف','شكل دائري للشعر الطبيعي الكثيف مع تحديد الحواف.'],['Fringe','فرينج','Curly','غرة','قصة تسمح للشعر بالنزول للأمام مع قوام طبيعي.'],['Mullet','موليت','Long','طويل خلفي','جوانب أقصر مع طول إضافي في الخلف.'],['Wolf Cut','وولف كت','Long','طبقات','طبقات كثيفة وحركة واضحة مع طول متفاوت.'],['Long Hair','شعر طويل','Long','طويل','خيارات شعر طويل مع فرق أو تسريح للخلف.'],['Wavy Flow','ويفي فلو','Long','متموج','شعر متوسط أو طويل مموج بتسريحة طبيعية متحركة.'],['Man Bun','مان بن','Long','مربوط','شعر طويل مربوط في كعكة خلفية.'],['Bro Flow','برو فلو','Long','طبيعي','شعر متوسط الطول متدفق للخلف بشكل طبيعي.'],['Full Beard','لحية كاملة','Beard','كاملة','لحية ممتلئة مع تحديد الخدين والرقبة بما يناسب شكل الوجه.'],['Goatee','جوتي','Beard','سكسوكة','لحية مركزة حول الذقن وقد تتصل بالشنب.'],['Van Dyke','فان دايك','Beard','محدد','شنب منفصل عن لحية الذقن مع تحديد دقيق.'],['Balbo','بالبو','Beard','منفصلة','لحية ذقن وشنب بتحديد منفصل دون اتصال كامل بالخدين.'],['Stubble','ستابل','Beard','خفيفة','لحية قصيرة جدًا تعطي مظهرًا خفيفًا وطبيعيًا.'],['Hollywoodian','هوليووديان','Beard','ممتدة','لحية محددة تركز على الفك والذقن مع شنب.'],['Short Boxed Beard','لحية بوكس قصيرة','Beard','مرتبة','لحية قصيرة محددة بخطوط نظيفة حول الفك.'],['Anchor Beard','لحية مرساة','Beard','محددة','لحية قصيرة تركز على الذقن وتتصل بخطوط دقيقة مع الشارب.'],['Circle Beard','لحية دائرية','Beard','دائرية','لحية تجمع الشارب والذقن في إطار دائري مرتب حول الفم.'],['Extended Goatee','سكسوكة ممتدة','Beard','ممتدة','سكسوكة تمتد قليلًا على خط الفك مع تحديد الشارب والذقن.'],['Mustache','شنب','Beard','شنب','أشكال شنب مختلفة مع خيارات طول وتحديد.'],['Clean Shave','حلاقة كاملة','Beard','ناعمة','وجه حليق بالكامل مع تحديد نظيف للخطوط.'],['High and Tight','هاي أند تايت','Military','عسكرية','جوانب شديدة القصر مع مساحة قصيرة بالأعلى.'],['Flat Top','فلات توب','Military','مستوية','قمة مسطحة وجوانب قصيرة محددة.'],['Mohawk','موهوك','Creative','جريئة','شريط شعر أطول في المنتصف مع جوانب أقصر.'],['Faux Hawk','فوهوك','Creative','عصرية','نسخة أكثر هدوءًا من الموهوك مع رفع الشعر بالمنتصف.'],['Disconnected Undercut','أندركت منفصل','Creative','متباينة','فرق واضح بين طول الأعلى وقصر الجوانب.'],['Design Fade','فيد برسمة','Design','فني','تدرّج مع خطوط أو رسومات حلاقة مخصصة.'],['Edgar Cut','إدجار','Creative','مستقيمة','قصة ذات غرة مستقيمة وجوانب قصيرة.'],['Two Block','تو بلوك','Modern','كوري','طبقة علوية أطول مع جوانب وخلف أقصر.'],['Comma Hair','كوما هير','Modern','غرة','غرة منحنية تشبه الفاصلة مع تسريح ناعم.'],['Middle Part','فرق من النص','Modern','فرق وسط','شعر مقسوم من المنتصف مع خصل جانبية.'],['Comb Over','كومب أوفر','Modern','جانبي','شعر ممشط على جانب واحد مع انتقالات متناسقة.'],
@@ -99,7 +112,96 @@ const cardPhotoPath=c=>photoPath(c,frontOnlyStyles.has(c[0])?'front':backOnlySty
 
 const cats=[['All','كل القصات'],['Fades','الفيد والتدرجات'],['Classic','الكلاسيكية'],['Curly','الكيرلي'],['Long','الشعر الطويل'],['Beard','اللحية والشنب'],['Military','العسكرية'],['Creative','الجريئة'],['Design','التحديدات والرسومات'],['Color','الصبغات والألوان'],['Modern','العصرية'],['Favorites','المفضلة ♥']];let active='All',favorites=new Set(JSON.parse(localStorage.getItem('ay-favorites')||'[]')),selected=cuts[0],modelStarted=false,auto=false;
 const $=id=>document.getElementById(id);function toast(t){$('toast').textContent=t;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',1900)}function renderCats(){$('categories').innerHTML=cats.map(c=>`<button class="chip ${active===c[0]?'active':''}" data-cat="${c[0]}">${c[1]}</button>`).join('');$('categories').querySelectorAll('button').forEach(b=>b.onclick=()=>{active=b.dataset.cat;renderCats();render()})}function avatar(c){let beard=c[2]==='Beard'?'.75':'.22';let hair=c[2]==='Long'?'#211812':c[0].includes('Buzz')?'#211b16':c[0].includes('Afro')?'#100e0c':'#211914';return `<div class="avatar" style="--beard:${beard};--hair:${hair}"><div class="ear l"></div><div class="ear r"></div><div class="head"></div><div class="fade"></div><div class="hair"></div><div class="eye l"></div><div class="eye r"></div><div class="nose"></div><div class="beard"></div></div>`}function render(){let q=$('search').value.trim().toLowerCase();let items=cuts.filter(c=>(active==='All'||c[2]===active||active==='Favorites'&&favorites.has(c[0]))&&(!q||c.join(' ').toLowerCase().includes(q)));$('count').textContent=`${items.length} قصة`; $('sectionTitle').textContent=(cats.find(c=>c[0]===active)?.[1]||'المفضلة');$('grid').innerHTML=items.length?items.map(c=>`<article class="cut"><div class="cutTop">${photoPath(c)?`<img class="photoCut" loading="lazy" src="${cardPhotoPath(c)}" alt="${c[0]}">`:`<div class="tile"><span>✂</span><small>${(cats.find(k=>k[0]===c[2])||[0,c[2]])[1]}</small></div>`}<button class="fav ${favorites.has(c[0])?'on':''}" data-fav="${c[0]}" aria-label="المفضلة">${favorites.has(c[0])?'♥':'♡'}</button></div><div class="cutBody"><div class="cutName">${c[1]}</div><div class="cutEn">${c[0]}</div><div class="cutMeta"><span class="level">${c[3]}</span><button class="viewbtn" data-open="${c[0]}">التفاصيل ↗</button></div></div></article>`).join(''):'<div class="empty">مفيش نتائج مطابقة. جرّب اسمًا تانيًا.</div>'; $('grid').querySelectorAll('.photoCut').forEach(img=>img.onerror=()=>{const tile=document.createElement('div');tile.className='tile';tile.innerHTML='<span>✂</span><small>الصورة غير متاحة</small>';img.replaceWith(tile)});$('grid').querySelectorAll('[data-fav]').forEach(b=>b.onclick=()=>{let n=b.dataset.fav;favorites.has(n)?favorites.delete(n):favorites.add(n);localStorage.setItem('ay-favorites',JSON.stringify([...favorites]));render()});$('grid').querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openCut(cuts.find(c=>c[0]===b.dataset.open)))}function setAngle(a){if(!selected)return;const src=photoPath(selected,a);if(!src)return;$('angleMain').src=src;$('angleMain').alt=selected[0]+' — '+({front:'أمامي',side:'جانبي',back:'خلفي'}[a]||a);$('angleGallery').querySelectorAll('[data-angle]').forEach(b=>b.classList.toggle('active',b.dataset.angle===a))}
-function openCut(c){selected=c;$('vName').textContent=c[0];$('vArabic').textContent=c[1];$('dName').textContent=c[0]+' — '+c[1];$('dDesc').textContent=c[4];const gallery=$('angleGallery');const angleButtons=gallery.querySelector('.galleryangles');const angles=multiAngleStyles.has(c[0])?['front','side','back']:frontOnlyStyles.has(c[0])?['front']:backOnlyStyles.has(c[0])?['back']:['side'];gallery.style.display='block';angleButtons.style.display=angles.length>1?'grid':'none';angleButtons.style.gridTemplateColumns='repeat('+angles.length+',minmax(0,1fr))';gallery.querySelectorAll('[data-angle]').forEach(b=>{b.hidden=!angles.includes(b.dataset.angle);b.classList.toggle('active',b.dataset.angle===angles[0]);if(!b.hidden)b.onclick=()=>setAngle(b.dataset.angle)});$('angleMain').onerror=()=>{const failed=gallery.querySelector('[data-angle].active');if(failed)failed.hidden=true;const next=[...gallery.querySelectorAll('[data-angle]')].find(b=>!b.hidden);if(next)setAngle(next.dataset.angle);else gallery.style.display='none'};setAngle(angles[0]);$('book').href='https://wa.me/201061815828?text='+encodeURIComponent('أريد الاستفسار عن قصة '+c[0]+' ('+c[1]+') في SALON ABO YOUSEF');$('viewer').classList.add('open');document.body.style.overflow='hidden'}function closeViewer(){$('viewer').classList.remove('open');document.body.style.overflow=''}$('closeViewer').onclick=closeViewer;$('search').addEventListener('input',render);$('shareTop').onclick=async()=>{let d={title:'SALON ABO YOUSEF',text:'اكتشف قصات الشعر واللحية',url:location.href};try{if(navigator.share)await navigator.share(d);else{await navigator.clipboard.writeText(location.href);toast('تم نسخ رابط الصفحة')}}catch(e){}};document.addEventListener('keydown',e=>{if(e.key==='Escape')closeViewer()});renderCats();render();
+function openCut(c){selected=c;$('vName').textContent=c[0];$('vArabic').textContent=c[1];$('dName').textContent=c[0]+' — '+c[1];$('dDesc').textContent=c[4];const gallery=$('angleGallery');const angleButtons=gallery.querySelector('.galleryangles');const angles=multiAngleStyles.has(c[0])?['front','side','back']:frontOnlyStyles.has(c[0])?['front']:backOnlyStyles.has(c[0])?['back']:['side'];gallery.style.display='block';angleButtons.style.display=angles.length>1?'grid':'none';angleButtons.style.gridTemplateColumns='repeat('+angles.length+',minmax(0,1fr))';gallery.querySelectorAll('[data-angle]').forEach(b=>{b.hidden=!angles.includes(b.dataset.angle);b.classList.toggle('active',b.dataset.angle===angles[0]);if(!b.hidden)b.onclick=()=>setAngle(b.dataset.angle)});$('angleMain').onerror=()=>{const failed=gallery.querySelector('[data-angle].active');if(failed)failed.hidden=true;const next=[...gallery.querySelectorAll('[data-angle]')].find(b=>!b.hidden);if(next)setAngle(next.dataset.angle);else gallery.style.display='none'};setAngle(angles[0]);$('book').href='https://wa.me/201061815828?text='+encodeURIComponent('أريد الاستفسار عن قصة '+c[0]+' ('+c[1]+') في SALON ABO YOUSEF');$('viewer').classList.add('open');document.body.style.overflow='hidden';tCut=c;updateTryonBtn(c)}function closeViewer(){$('viewer').classList.remove('open');document.body.style.overflow=''}$('closeViewer').onclick=closeViewer;$('search').addEventListener('input',render);$('shareTop').onclick=async()=>{let d={title:'SALON ABO YOUSEF',text:'اكتشف قصات الشعر واللحية',url:location.href};try{if(navigator.share)await navigator.share(d);else{await navigator.clipboard.writeText(location.href);toast('تم نسخ رابط الصفحة')}}catch(e){}};document.addEventListener('keydown',e=>{if(e.key==='Escape')closeViewer()});renderCats();render();
+
+/* ===== جرّب القصة على صورتك ===== */
+const TRYON_ENDPOINT='/api/tryon';
+let tCut=null,tPhoto=null,tBusy=false;
+function updateTryonBtn(c){
+  const btn=$('tryon');if(!btn)return;
+  const src=photoPath(c,'front')||photoPath(c,'side')||photoPath(c,'back');
+  btn.style.display='none';
+  if(!src)return;
+  const im=new Image();
+  im.onload=function(){if(selected===c)btn.style.display='block'};
+  im.onerror=function(){btn.style.display='none'};
+  im.src=src;
+}
+function openTryon(){
+  if(!tCut)return;
+  $('tName').textContent=tCut[1];
+  tPhoto=null;tStepPick();
+  $('tryonSheet').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function closeTryon(){$('tryonSheet').classList.remove('open');document.body.style.overflow=''}
+function tStepPick(msg){
+  $('tBody').innerHTML='<p class="tnote">صوّر وشك من قدام في نور كويس، أو اختار صورة من الموبايل.<br>الصورة بتروح للسيرفر لعمل الشكل وبس، ومش بنحفظها عندنا.</p>'
+   +(msg?'<p class="tnote err">'+msg+'</p>':'')
+   +'<div class="trow"><label class="goldbtn" style="display:block;text-align:center;cursor:pointer">صوّر دلوقتي<input id="tCam" type="file" accept="image/*" capture="user" style="display:none"></label>'
+   +'<label class="outlinebtn" style="display:block;text-align:center;cursor:pointer">اختار صورة من الموبايل<input id="tGal" type="file" accept="image/*" style="display:none"></label></div>';
+  $('tCam').onchange=function(e){tRead(e.target.files&&e.target.files[0])};
+  $('tGal').onchange=function(e){tRead(e.target.files&&e.target.files[0])};
+}
+function tRead(file){
+  if(!file)return;
+  if(!/^image\//.test(file.type||''))return tStepPick('الملف ده مش صورة');
+  const fr=new FileReader();
+  fr.onload=function(){
+    const im=new Image();
+    im.onload=function(){
+      const max=1024;let w=im.width,h=im.height;
+      if(Math.max(w,h)>max){const k=max/Math.max(w,h);w=Math.round(w*k);h=Math.round(h*k)}
+      const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+      cv.getContext('2d').drawImage(im,0,0,w,h);
+      tPhoto=cv.toDataURL('image/jpeg',0.9);
+      tStepConfirm();
+    };
+    im.onerror=function(){tStepPick('مقدرناش نقرا الصورة دي، جرّب صورة تانية')};
+    im.src=fr.result;
+  };
+  fr.onerror=function(){tStepPick('مقدرناش نقرا الصورة دي، جرّب صورة تانية')};
+  fr.readAsDataURL(file);
+}
+function tStepConfirm(){
+  $('tBody').innerHTML='<img class="tphoto" src="'+tPhoto+'" alt="صورتك">'
+   +'<p class="tnote">لو الصورة واضحة والشعر باين، النتيجة بتطلع أحسن. جرّب صورة تانية لو مش واضحة.</p>'
+   +'<div class="trow"><button class="goldbtn" id="tGo" style="border:0;cursor:pointer">اعمل القصة على الصورة</button>'
+   +'<button class="outlinebtn" id="tAgain" style="cursor:pointer">صورة تانية</button></div>';
+  $('tGo').onclick=tRun;$('tAgain').onclick=function(){tStepPick()};
+}
+function tLoading(){
+  $('tBody').innerHTML='<div class="tspin"></div><p class="tcenter">بنجهّز الصورة… ممكن تاخد من 10 لـ 20 ثانية.</p>';
+}
+function tRun(){
+  if(tBusy||!tPhoto)return;
+  tBusy=true;tLoading();
+  fetch(TRYON_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cut:tCut[0],image:tPhoto})})
+   .then(function(r){return r.json().then(function(d){return {ok:r.ok,d:d||{}}})})
+   .then(function(x){
+     if(!x.ok||!x.d.image)throw new Error(x.d.error||'مقدرناش نعمل الصورة دلوقتي');
+     tResult(x.d.image,x.d.book_url);
+   })
+   .catch(function(e){tError(e&&e.message?e.message:'حصلت مشكلة، جرّب تاني')})
+   .then(function(){tBusy=false});
+}
+function tResult(img,bookUrl){
+  const url=bookUrl||('/book?service=1&cut='+encodeURIComponent(tCut[0]));
+  $('tBody').innerHTML='<img class="tphoto" src="'+img+'" alt="النتيجة">'
+   +'<p class="tnote">ده تقدير تقريبي — الحلاق بيظبط التفاصيل على شعرك الحقيقي.</p>'
+   +'<div class="trow"><a class="goldbtn" href="'+url+'" style="display:block;text-align:center;text-decoration:none">احجز القصة دي</a>'
+   +'<button class="outlinebtn" id="tRetry" style="cursor:pointer">جرّب صورة تانية</button>'
+   +'<button class="outlinebtn" id="tBack" style="cursor:pointer">رجوع للكتالوج</button></div>';
+  $('tRetry').onclick=function(){tStepPick()};$('tBack').onclick=closeTryon;
+}
+function tError(msg){
+  $('tBody').innerHTML='<p class="tnote err">'+msg+'</p>'
+   +'<div class="trow"><button class="goldbtn" id="tRetry2" style="border:0;cursor:pointer">جرّب تاني</button>'
+   +'<button class="outlinebtn" id="tBack2" style="cursor:pointer">إغلاق</button></div>';
+  $('tRetry2').onclick=function(){tStepPick()};$('tBack2').onclick=closeTryon;
+}
+$('tryon').onclick=openTryon;
+$('closeTryon').onclick=closeTryon;
 </script><script>(function(){if(window.parent===window)return;var b=document.getElementById("pick");if(!b)return;b.style.display="block";b.onclick=function(){try{parent.postMessage({type:"ay-pick",name:selected[0],ar:selected[1]},location.origin)}catch(e){}}})();</script></body></html>
 
 
