@@ -31,10 +31,14 @@ async function start(){
   if(C.cfg.booking_open===false||C.cfg.booking_open==="false")return put(`<h1>احجز دورك</h1><div class="box"><p class="m">الحجز أونلاين متوقف حاليًا.</p></div>${contact()}`);
   const{data,error}=await sb.from("services").select("*").eq("active",true).order("id");
   if(error)return put(`<h1>احجز دورك</h1><p class="m">مقدرناش نحمّل الخدمات، جرّب تاني بعد شوية.</p>`);
-  C.sv=data||[];await BN.load(sb);C.b={s:[],bd:null,day:0,period:null,barber:undefined};draw()}
+  C.sv=data||[];await BN.load(sb);C.b={s:[],bd:null,day:0,period:null,barber:undefined};
+  // جاي من كتالوج القصص: /book?service=1&cut=Low%20Skin%20Fade — بنحدد الخدمة والقصة مسبقًا
+  try{const q=new URLSearchParams(location.search),sid=+q.get("service"),cut=q.get("cut");
+    if(sid&&C.sv.some(x=>x.id===sid)){C.b.s=[sid];C.fromCut=cut||""}}catch(e){}
+  draw()}
 
 function draw(){const b=C.b,days=bkDays();
-  put(`<h1>احجز دورك</h1><p class="m" style="margin:0 0 4px">من غير تسجيل ولا تحميل تطبيق — اختار وخد رقم دورك.</p>
+  put(`<h1>احجز دورك</h1><p class="m" style="margin:0 0 4px">من غير تسجيل ولا تحميل تطبيق — اختار وخد رقم دورك.</p>${C.fromCut?`<div class="box" style="margin:8px 0;border-color:var(--gold2)"><b>القصة اللي اخترتها: ${esc(C.fromCut)}</b><div class="m">الخدمة متحددة تحت — كمّل الحجز.</div></div>`:""}
 ${+C.cfg.outside_fee>0?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0"><button class="chip ${b.out?"":"sel"}" style="justify-content:center;min-height:44px" onclick="C.b.out=0;draw()"><b>🏪 داخل المحل</b></button><button class="chip ${b.out?"sel":""}" style="justify-content:center;min-height:44px" onclick="C.b.out=1;draw()"><b>🏠 خارج المحل</b><span class="m">+ ${fm(+C.cfg.outside_fee)}</span></button></div>`:""}${BN.html(b,"tgB",fm)}<h2>الخدمات <span class="m" style="color:${b.s.length?"var(--mute)":"var(--red,#d9534f)"}">${b.s.length?"✓ اخترت "+b.s.length:"(لازم تختار خدمة واحدة على الأقل)"}</span></h2>${SG.render(C.sv,b.s,(x,s,sh)=>`<button class="chip ${s?"sel":""}" onclick="tgS(${x.id})">${BN.star(b,x.id)}${esc(sh?SG.label(x):x.name)} · ${x.price}</button>`)}${BN.summary(b,C.sv,fm,"draw")}
 <h2>اليوم</h2><div class="chips">${days.map(x=>`<button class="chip ${b.day==x.i?"sel":""}" ${x.off?"disabled":""} onclick="C.b.day=${x.i};C.b.period=null;C.b.barber=undefined;draw()">${x.l}</button>`).join("")}</div>
 <h2>الفترة</h2><div class="chips">${PERIODS.map(p=>`<button class="chip ${b.period==p[0]?"sel":""}" ${b.day==0&&new Date().getHours()>=p[3]?"disabled":""} onclick="C.b.period='${p[0]}';C.b.barber=undefined;draw()">${p[1]} <span class="m">${p[2]}</span></button>`).join("")}</div>

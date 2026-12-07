@@ -1,0 +1,625 @@
+[
+ {
+  "en": "Low Skin Fade",
+  "ar": "لو سكين فيد",
+  "cat": "Fades",
+  "level": "منخفض",
+  "desc": "تدرّج منخفض يبدأ قريبًا من الأذن وينتهي بتحديد نظيف عند الجلد، مع شعر أطول بالأعلى."
+ },
+ {
+  "en": "Mid Fade",
+  "ar": "ميد فيد",
+  "cat": "Fades",
+  "level": "متوسط",
+  "desc": "تدرّج متوسط يوازن بين الجوانب القصيرة وحجم الشعر بالأعلى."
+ },
+ {
+  "en": "High Fade",
+  "ar": "هاي فيد",
+  "cat": "Fades",
+  "level": "مرتفع",
+  "desc": "تدرّج مرتفع وواضح يمنح القصة مظهرًا حادًا وعصريًا."
+ },
+ {
+  "en": "Skin Fade",
+  "ar": "سكين فيد",
+  "cat": "Fades",
+  "level": "جلد",
+  "desc": "تدرّج يصل إلى الجلد تدريجيًا مع انتقال ناعم للأطوال الأعلى."
+ },
+ {
+  "en": "Bald Fade",
+  "ar": "بالد فيد",
+  "cat": "Fades",
+  "level": "جلد",
+  "desc": "تدرّج شديد القصر يبدأ من الجلد ويصعد إلى الشعر الأطول."
+ },
+ {
+  "en": "Taper Fade",
+  "ar": "تيبر فيد",
+  "cat": "Fades",
+  "level": "ناعم",
+  "desc": "تحديد تدريجي عند الصدغين والرقبة مع الاحتفاظ بمعظم كثافة الشعر."
+ },
+ {
+  "en": "Drop Fade",
+  "ar": "دروب فيد",
+  "cat": "Fades",
+  "level": "منحني",
+  "desc": "تدرّج ينخفض خلف الأذن ليتبع انحناء الرأس."
+ },
+ {
+  "en": "Burst Fade",
+  "ar": "بيرست فيد",
+  "cat": "Fades",
+  "level": "دائري",
+  "desc": "تدرّج نصف دائري حول الأذن، وغالبًا يُدمج مع الموليت أو الكيرلي."
+ },
+ {
+  "en": "Shadow Fade",
+  "ar": "شادو فيد",
+  "cat": "Fades",
+  "level": "ناعم",
+  "desc": "تدرّج بظل خفيف وانتقالات أقل حدة من السكين فيد."
+ },
+ {
+  "en": "Temple Fade",
+  "ar": "تمبل فيد",
+  "cat": "Fades",
+  "level": "الصدغ",
+  "desc": "تدرّج يتركز حول الصدغين وخط الشعر الأمامي."
+ },
+ {
+  "en": "Pompadour",
+  "ar": "بومبادور",
+  "cat": "Classic",
+  "level": "كلاسيكي",
+  "desc": "شعر مرتفع ومصفف للخلف مع حجم واضح في مقدمة الرأس."
+ },
+ {
+  "en": "Quiff",
+  "ar": "كويف",
+  "cat": "Classic",
+  "level": "عصري",
+  "desc": "مقدمة مرتفعة ومتحركة مع جوانب قصيرة أو متوسطة."
+ },
+ {
+  "en": "French Crop",
+  "ar": "فرنش كروب",
+  "cat": "Classic",
+  "level": "قصير",
+  "desc": "شعر قصير textured مع غرة أمامية قصيرة وجوانب متدرجة."
+ },
+ {
+  "en": "Crew Cut",
+  "ar": "كرو كت",
+  "cat": "Classic",
+  "level": "قصير",
+  "desc": "قصة عملية قصيرة، أطول قليلًا بالأعلى وأقصر على الجوانب."
+ },
+ {
+  "en": "Buzz Cut",
+  "ar": "باز كت",
+  "cat": "Classic",
+  "level": "قصير جدًا",
+  "desc": "قصة موحدة وقصيرة جدًا وسهلة العناية."
+ },
+ {
+  "en": "Ivy League",
+  "ar": "آيفي ليج",
+  "cat": "Classic",
+  "level": "مرتب",
+  "desc": "نسخة أطول من الكرو كت تسمح بتسريح جانبي أنيق."
+ },
+ {
+  "en": "Side Part",
+  "ar": "سايد بارت",
+  "cat": "Classic",
+  "level": "كلاسيكي",
+  "desc": "فرق جانبي واضح مع شعر مرتب ومصفف."
+ },
+ {
+  "en": "Slick Back",
+  "ar": "سليك باك",
+  "cat": "Classic",
+  "level": "خلفي",
+  "desc": "شعر متوسط الطول ممشط للخلف بمظهر أنيق."
+ },
+ {
+  "en": "Caesar Cut",
+  "ar": "قيصر",
+  "cat": "Classic",
+  "level": "قصير",
+  "desc": "قصة قصيرة بغرة أمامية مستقيمة وقوام بسيط."
+ },
+ {
+  "en": "Textured Crop",
+  "ar": "تكستشر كروب",
+  "cat": "Classic",
+  "level": "ملمس",
+  "desc": "طبقات قصيرة ذات ملمس واضح مع غرة مرنة."
+ },
+ {
+  "en": "Curly Crop",
+  "ar": "كيرلي كروب",
+  "cat": "Curly",
+  "level": "كيرلي",
+  "desc": "تجعيدات قصيرة بالأعلى مع جوانب متدرجة."
+ },
+ {
+  "en": "Curly Fade",
+  "ar": "كيرلي فيد",
+  "cat": "Curly",
+  "level": "كيرلي",
+  "desc": "تجعيدات بارزة بالأعلى وجوانب متدرجة."
+ },
+ {
+  "en": "Afro",
+  "ar": "أفرو",
+  "cat": "Curly",
+  "level": "كثيف",
+  "desc": "شكل دائري للشعر الطبيعي الكثيف مع تحديد الحواف."
+ },
+ {
+  "en": "Fringe",
+  "ar": "فرينج",
+  "cat": "Curly",
+  "level": "غرة",
+  "desc": "قصة تسمح للشعر بالنزول للأمام مع قوام طبيعي."
+ },
+ {
+  "en": "Mullet",
+  "ar": "موليت",
+  "cat": "Long",
+  "level": "طويل خلفي",
+  "desc": "جوانب أقصر مع طول إضافي في الخلف."
+ },
+ {
+  "en": "Wolf Cut",
+  "ar": "وولف كت",
+  "cat": "Long",
+  "level": "طبقات",
+  "desc": "طبقات كثيفة وحركة واضحة مع طول متفاوت."
+ },
+ {
+  "en": "Long Hair",
+  "ar": "شعر طويل",
+  "cat": "Long",
+  "level": "طويل",
+  "desc": "خيارات شعر طويل مع فرق أو تسريح للخلف."
+ },
+ {
+  "en": "Wavy Flow",
+  "ar": "ويفي فلو",
+  "cat": "Long",
+  "level": "متموج",
+  "desc": "شعر متوسط أو طويل مموج بتسريحة طبيعية متحركة."
+ },
+ {
+  "en": "Man Bun",
+  "ar": "مان بن",
+  "cat": "Long",
+  "level": "مربوط",
+  "desc": "شعر طويل مربوط في كعكة خلفية."
+ },
+ {
+  "en": "Bro Flow",
+  "ar": "برو فلو",
+  "cat": "Long",
+  "level": "طبيعي",
+  "desc": "شعر متوسط الطول متدفق للخلف بشكل طبيعي."
+ },
+ {
+  "en": "Full Beard",
+  "ar": "لحية كاملة",
+  "cat": "Beard",
+  "level": "كاملة",
+  "desc": "لحية ممتلئة مع تحديد الخدين والرقبة بما يناسب شكل الوجه."
+ },
+ {
+  "en": "Goatee",
+  "ar": "جوتي",
+  "cat": "Beard",
+  "level": "سكسوكة",
+  "desc": "لحية مركزة حول الذقن وقد تتصل بالشنب."
+ },
+ {
+  "en": "Van Dyke",
+  "ar": "فان دايك",
+  "cat": "Beard",
+  "level": "محدد",
+  "desc": "شنب منفصل عن لحية الذقن مع تحديد دقيق."
+ },
+ {
+  "en": "Balbo",
+  "ar": "بالبو",
+  "cat": "Beard",
+  "level": "منفصلة",
+  "desc": "لحية ذقن وشنب بتحديد منفصل دون اتصال كامل بالخدين."
+ },
+ {
+  "en": "Stubble",
+  "ar": "ستابل",
+  "cat": "Beard",
+  "level": "خفيفة",
+  "desc": "لحية قصيرة جدًا تعطي مظهرًا خفيفًا وطبيعيًا."
+ },
+ {
+  "en": "Hollywoodian",
+  "ar": "هوليووديان",
+  "cat": "Beard",
+  "level": "ممتدة",
+  "desc": "لحية محددة تركز على الفك والذقن مع شنب."
+ },
+ {
+  "en": "Short Boxed Beard",
+  "ar": "لحية بوكس قصيرة",
+  "cat": "Beard",
+  "level": "مرتبة",
+  "desc": "لحية قصيرة محددة بخطوط نظيفة حول الفك."
+ },
+ {
+  "en": "Anchor Beard",
+  "ar": "لحية مرساة",
+  "cat": "Beard",
+  "level": "محددة",
+  "desc": "لحية قصيرة تركز على الذقن وتتصل بخطوط دقيقة مع الشارب."
+ },
+ {
+  "en": "Circle Beard",
+  "ar": "لحية دائرية",
+  "cat": "Beard",
+  "level": "دائرية",
+  "desc": "لحية تجمع الشارب والذقن في إطار دائري مرتب حول الفم."
+ },
+ {
+  "en": "Extended Goatee",
+  "ar": "سكسوكة ممتدة",
+  "cat": "Beard",
+  "level": "ممتدة",
+  "desc": "سكسوكة تمتد قليلًا على خط الفك مع تحديد الشارب والذقن."
+ },
+ {
+  "en": "Mustache",
+  "ar": "شنب",
+  "cat": "Beard",
+  "level": "شنب",
+  "desc": "أشكال شنب مختلفة مع خيارات طول وتحديد."
+ },
+ {
+  "en": "Clean Shave",
+  "ar": "حلاقة كاملة",
+  "cat": "Beard",
+  "level": "ناعمة",
+  "desc": "وجه حليق بالكامل مع تحديد نظيف للخطوط."
+ },
+ {
+  "en": "High and Tight",
+  "ar": "هاي أند تايت",
+  "cat": "Military",
+  "level": "عسكرية",
+  "desc": "جوانب شديدة القصر مع مساحة قصيرة بالأعلى."
+ },
+ {
+  "en": "Flat Top",
+  "ar": "فلات توب",
+  "cat": "Military",
+  "level": "مستوية",
+  "desc": "قمة مسطحة وجوانب قصيرة محددة."
+ },
+ {
+  "en": "Mohawk",
+  "ar": "موهوك",
+  "cat": "Creative",
+  "level": "جريئة",
+  "desc": "شريط شعر أطول في المنتصف مع جوانب أقصر."
+ },
+ {
+  "en": "Faux Hawk",
+  "ar": "فوهوك",
+  "cat": "Creative",
+  "level": "عصرية",
+  "desc": "نسخة أكثر هدوءًا من الموهوك مع رفع الشعر بالمنتصف."
+ },
+ {
+  "en": "Disconnected Undercut",
+  "ar": "أندركت منفصل",
+  "cat": "Creative",
+  "level": "متباينة",
+  "desc": "فرق واضح بين طول الأعلى وقصر الجوانب."
+ },
+ {
+  "en": "Design Fade",
+  "ar": "فيد برسمة",
+  "cat": "Design",
+  "level": "فني",
+  "desc": "تدرّج مع خطوط أو رسومات حلاقة مخصصة."
+ },
+ {
+  "en": "Edgar Cut",
+  "ar": "إدجار",
+  "cat": "Creative",
+  "level": "مستقيمة",
+  "desc": "قصة ذات غرة مستقيمة وجوانب قصيرة."
+ },
+ {
+  "en": "Two Block",
+  "ar": "تو بلوك",
+  "cat": "Modern",
+  "level": "كوري",
+  "desc": "طبقة علوية أطول مع جوانب وخلف أقصر."
+ },
+ {
+  "en": "Comma Hair",
+  "ar": "كوما هير",
+  "cat": "Modern",
+  "level": "غرة",
+  "desc": "غرة منحنية تشبه الفاصلة مع تسريح ناعم."
+ },
+ {
+  "en": "Middle Part",
+  "ar": "فرق من النص",
+  "cat": "Modern",
+  "level": "فرق وسط",
+  "desc": "شعر مقسوم من المنتصف مع خصل جانبية."
+ },
+ {
+  "en": "Comb Over",
+  "ar": "كومب أوفر",
+  "cat": "Modern",
+  "level": "جانبي",
+  "desc": "شعر ممشط على جانب واحد مع انتقالات متناسقة."
+ },
+ {
+  "en": "Low Taper Fade",
+  "ar": "لو تيبر فيد",
+  "cat": "Fades",
+  "level": "منخفض",
+  "desc": "soft low taper only around temples and sideburns with a clean nape, longer textured top, no skin bald finish"
+ },
+ {
+  "en": "Mid Taper Fade",
+  "ar": "ميد تيبر فيد",
+  "cat": "Fades",
+  "level": "متوسط",
+  "desc": "mid taper focused at temples and nape with visible gradual blend, full natural sides above the taper"
+ },
+ {
+  "en": "Scissor Taper",
+  "ar": "تيبر بالمقص",
+  "cat": "Classic",
+  "level": "طبيعي",
+  "desc": "classic scissor-cut taper with natural graduated side lengths, soft edges and medium textured top, no clipper skin fade"
+ },
+ {
+  "en": "Neckline Taper",
+  "ar": "تيبر الرقبة",
+  "cat": "Fades",
+  "level": "الخلف",
+  "desc": "natural neckline taper focused at nape, longer full hair around sides and textured top, neat but not a skin fade"
+ },
+ {
+  "en": "High Top Fade",
+  "ar": "هاي توب فيد",
+  "cat": "Curly",
+  "level": "مرتفع",
+  "desc": "tall squared high top of tightly coiled natural hair, sharply defined level top and high faded sides"
+ },
+ {
+  "en": "Afro Taper",
+  "ar": "أفرو تيبر",
+  "cat": "Curly",
+  "level": "كثيف",
+  "desc": "rounded dense natural afro left full on top, subtle temple and nape taper with crisp natural hairline"
+ },
+ {
+  "en": "Brush Up",
+  "ar": "براش أب",
+  "cat": "Classic",
+  "level": "مرفوع",
+  "desc": "short to medium hair brushed vertically upward with light textured separation, tapered neat sides"
+ },
+ {
+  "en": "Spiky Cut",
+  "ar": "قصة سبايكي",
+  "cat": "Classic",
+  "level": "ملمس",
+  "desc": "short defined irregular textured spikes across the top with clean tapered sides, not a mohawk"
+ },
+ {
+  "en": "Butch Cut",
+  "ar": "باتش كت",
+  "cat": "Classic",
+  "level": "قصير",
+  "desc": "even short clipper cut with a soft squared outline, slightly longer than a buzz cut and no fade"
+ },
+ {
+  "en": "Regulation Cut",
+  "ar": "ريجوليشن كت",
+  "cat": "Military",
+  "level": "عسكري",
+  "desc": "traditional regulation military cut with short tapered sides and neat short side-parted top"
+ },
+ {
+  "en": "Sponge Twists",
+  "ar": "لفات إسفنجية",
+  "cat": "Curly",
+  "level": "كيرلي",
+  "desc": "short defined sponge twists across natural coiled top, with tidy low taper at temples"
+ },
+ {
+  "en": "Two-Strand Twists",
+  "ar": "لفّات ثنائية",
+  "cat": "Curly",
+  "level": "متوسط",
+  "desc": "distinct medium two-strand twists hanging naturally from the crown, crisp shape-up and low taper"
+ },
+ {
+  "en": "Cornrows",
+  "ar": "ضفائر كورنروز",
+  "cat": "Creative",
+  "level": "ضفائر",
+  "desc": "neat straight-back cornrow braids in clean parallel rows close to scalp, detailed pattern visible above ears"
+ },
+ {
+  "en": "Locs",
+  "ar": "دريدلوكس",
+  "cat": "Long",
+  "level": "طويل",
+  "desc": "medium-length well-maintained natural locs with clear individual rope-like strands, natural parting"
+ },
+ {
+  "en": "Braided Top Fade",
+  "ar": "ضفائر مع فيد",
+  "cat": "Creative",
+  "level": "ضفائر",
+  "desc": "short neat feed-in braids on top with sharp temple line and clean skin fade around sides"
+ },
+ {
+  "en": "Korean Perm",
+  "ar": "برم كوري",
+  "cat": "Modern",
+  "level": "مموج",
+  "desc": "soft loose Korean-style perm curls with airy volume, curtain-like front pieces and neatly tapered lower sides"
+ },
+ {
+  "en": "Layered Shag",
+  "ar": "شاج بطبقات",
+  "cat": "Long",
+  "level": "طبقات",
+  "desc": "medium-length layered shag with feathered ends, textured crown and soft fringe, natural movement"
+ },
+ {
+  "en": "Surfer Flow",
+  "ar": "سيرفر فلو",
+  "cat": "Long",
+  "level": "متموج",
+  "desc": "long loose sun-kissed natural waves swept back over ears and resting at shoulders, relaxed layered flow"
+ },
+ {
+  "en": "Shoulder-Length Layers",
+  "ar": "طبقات بطول الكتف",
+  "cat": "Long",
+  "level": "طويل",
+  "desc": "straight shoulder-length dark hair with smooth visible layers and a clean center-neutral part"
+ },
+ {
+  "en": "Hard Part",
+  "ar": "فرق محدد",
+  "cat": "Classic",
+  "level": "جانبي",
+  "desc": "classic comb-over with one precise shaved hard-part line, neat short taper and controlled side-swept top"
+ },
+ {
+  "en": "Double Hard Part",
+  "ar": "فرق مزدوج",
+  "cat": "Design",
+  "level": "محدد",
+  "desc": "two clean parallel shaved part lines above one temple with a short fade and textured top"
+ },
+ {
+  "en": "Lightning Bolt Design",
+  "ar": "رسمة البرق",
+  "cat": "Design",
+  "level": "رسمة",
+  "desc": "sharp single lightning-bolt razor design carved clearly into a mid fade above the ear, short textured top"
+ },
+ {
+  "en": "Curved Line Design",
+  "ar": "رسمة خط منحني",
+  "cat": "Design",
+  "level": "رسمة",
+  "desc": "one elegant smooth curved razor line following the side of a low fade above the ear, short top"
+ },
+ {
+  "en": "Geometric Hair Design",
+  "ar": "رسمة هندسية",
+  "cat": "Design",
+  "level": "رسمة",
+  "desc": "precise small geometric zigzag and parallel-line barber design etched into the side fade, clean and tasteful"
+ },
+ {
+  "en": "V-Shaped Neckline",
+  "ar": "تحديد خلفي V",
+  "cat": "Design",
+  "level": "خلفي",
+  "desc": "clean rear view of a haircut with a sharp centered V-shaped neckline taper, hair detail focused on nape"
+ },
+ {
+  "en": "Chin Strap Beard",
+  "ar": "لحية حزام الذقن",
+  "cat": "Beard",
+  "level": "محدد",
+  "desc": "thin even beard tracing the jawline from sideburn to chin, clean-shaven cheeks and connected neat moustache"
+ },
+ {
+  "en": "Horseshoe Mustache",
+  "ar": "شنب حدوة حصان",
+  "cat": "Beard",
+  "level": "كثيف",
+  "desc": "bold horseshoe moustache with two vertical bars descending along corners of mouth, chin otherwise clean-shaven"
+ },
+ {
+  "en": "Handlebar Mustache",
+  "ar": "شنب ملتف",
+  "cat": "Beard",
+  "level": "كلاسيكي",
+  "desc": "full handlebar moustache with gently curled-up ends, cheeks and chin clean-shaven"
+ },
+ {
+  "en": "Mutton Chops",
+  "ar": "سوالف ممتدة",
+  "cat": "Beard",
+  "level": "بارزة",
+  "desc": "bold mutton-chop sideburns running down both cheeks to jaw, clean-shaven chin, natural moustache connected to the sideburns"
+ },
+ {
+  "en": "Temple Taper & Beard",
+  "ar": "تحديد الصدغ والدقن",
+  "cat": "Fades",
+  "level": "ناعم",
+  "desc": "تدرّج خفيف عند الصدغ مع تحديد مرتب للدقن وخطوط طبيعية حول الوجه."
+ },
+ {
+  "en": "Geometric Razor Design",
+  "ar": "رسمة هندسية بالموس",
+  "cat": "Design",
+  "level": "هندسي",
+  "desc": "رسمة هندسية واضحة ومحفورة بالموس على الجهة الخلفية مع تدرّج قصير."
+ },
+ {
+  "en": "Blonde Curly Crop",
+  "ar": "كيرلي بلوند",
+  "cat": "Color",
+  "level": "فاتح",
+  "desc": "تجعيدات قصيرة محددة بلون بلوند ذهبي مع شكل دائري مرتب."
+ },
+ {
+  "en": "Blue Textured Fade",
+  "ar": "تدرّج أزرق بملمس",
+  "cat": "Color",
+  "level": "أزرق",
+  "desc": "شعر علوي قصير بملمس واضح مصبوغ أزرقًا مع جوانب متدرجة."
+ },
+ {
+  "en": "Teal Wavy Flow",
+  "ar": "ويفي أخضر مزرق",
+  "cat": "Color",
+  "level": "متموج",
+  "desc": "شعر مموج متوسط الطول بدرجة أخضر مزرق، مع لحية مرتبة ومظهر طبيعي."
+ },
+ {
+  "en": "Multicolor Fade",
+  "ar": "تدرّج بألوان متعددة",
+  "cat": "Color",
+  "level": "متعدد",
+  "desc": "تدرّج جانبي نظيف مع خصل علوية متعددة الألوان بتوزيع واضح."
+ },
+ {
+  "en": "Copper Curl Style",
+  "ar": "كيرلي نحاسي",
+  "cat": "Color",
+  "level": "نحاسي",
+  "desc": "تجعيدات متوسطة بلون نحاسي دافئ؛ مثال لدرجة لونية جريئة على الشعر الكيرلي."
+ }
+]
