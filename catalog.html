@@ -116,7 +116,7 @@ function openCut(c){selected=c;$('vName').textContent=c[0];$('vArabic').textCont
 
 /* ===== جرّب القصة على صورتك ===== */
 const TRYON_ENDPOINT='/api/tryon';
-let tCut=null,tPhoto=null,tBusy=false;
+let tCut=null,tPhoto=null,tBusy=false,tDims=null;
 function updateTryonBtn(c){
   const btn=$('tryon');if(!btn)return;
   const src=photoPath(c,'front')||photoPath(c,'side')||photoPath(c,'back');
@@ -150,10 +150,13 @@ function tRead(file){
   fr.onload=function(){
     const im=new Image();
     im.onload=function(){
-      const max=1024;let w=im.width,h=im.height;
+      // موديل Workers AI بيرفض صور المرجع أكبر من 512x512 وبيسيبها من غير أي خطأ،
+      // فالنتيجة تبقى وش جديد. بنصغّر لأطول ضلع 480 عشان الصورة توصل فعلًا.
+      const max=480;let w=im.width,h=im.height;
       if(Math.max(w,h)>max){const k=max/Math.max(w,h);w=Math.round(w*k);h=Math.round(h*k)}
       const cv=document.createElement('canvas');cv.width=w;cv.height=h;
       cv.getContext('2d').drawImage(im,0,0,w,h);
+      tDims={w:w,h:h};
       tPhoto=cv.toDataURL('image/jpeg',0.9);
       tStepConfirm();
     };
@@ -176,7 +179,7 @@ function tLoading(){
 function tRun(){
   if(tBusy||!tPhoto)return;
   tBusy=true;tLoading();
-  fetch(TRYON_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cut:tCut[0],image:tPhoto})})
+  fetch(TRYON_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cut:tCut[0],image:tPhoto,w:tDims?tDims.w:0,h:tDims?tDims.h:0})})
    .then(function(r){return r.json().then(function(d){return {ok:r.ok,d:d||{}}})})
    .then(function(x){
      if(!x.ok||!x.d.image)throw new Error(x.d.error||'مقدرناش نعمل الصورة دلوقتي');
@@ -203,6 +206,7 @@ function tError(msg){
 $('tryon').onclick=openTryon;
 $('closeTryon').onclick=closeTryon;
 </script><script>(function(){if(window.parent===window)return;var b=document.getElementById("pick");if(!b)return;b.style.display="block";b.onclick=function(){try{parent.postMessage({type:"ay-pick",name:selected[0],ar:selected[1]},location.origin)}catch(e){}}})();</script></body></html>
+
 
 
 
