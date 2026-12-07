@@ -92,4 +92,45 @@ await t('Webhook: توقيع غلط يترفض، صح يعدّي، رقم أجن
   await hook._processBody(body('971501234567', nowS), deps); assert.equal(out.length, 2); assert.match(out[1][1].text.body, /مصرية/);
   process.env.WA_ALLOW = '01099999999'; await hook._processBody(body('971501234567', nowS), deps); assert.equal(out.length, 2, 'أجنبي برا القايمة: صمت'); await hook._processBody(body('201012345678', nowS), deps); assert.equal(out.length, 2); process.env.WA_ALLOW = '201012345678'; await hook._processBody(body('201012345678', nowS), deps); assert.equal(out.length, 3, 'الصيغة الدولية في WA_ALLOW بتشتغل'); delete process.env.WA_ALLOW;
   deps.rpc = async (n) => n === 'bot_seen' ? false : null; await hook._processBody(body('201012345678', nowS), deps); assert.equal(out.length, 3, 'إعادة تسليم متجاهلة'); });
+
+// ===== الباقات والخدمات المتعددة =====
+const OPT = [{id:6,name:'استشوار فقط',price:30},{id:8,name:'استشوار + مكوه',price:50},{id:45,name:'كيرلي',price:50}];
+const BD = [{id:1,name:'باقة جولد',price:250,full:310,saving:60,services:[{id:4,name:'حمام كريم',price:10},{id:5,name:'صبغة',price:60}],slots:[{group:'تسريح الشعر',base:8,options:OPT},{group:'حلاقة ذقن',base:2,options:[{id:2,name:'تدريج',price:50}]},{group:'قص الشعر',base:1,options:[{id:1,name:'تدريج',price:70}]}]},
+  {id:6,name:'شعر +دقن',price:100,full:120,saving:20,services:[],slots:[{group:'حلاقة ذقن',base:2,options:[{id:2,name:'تدريج',price:50}]},{group:'قص الشعر',base:1,options:[{id:1,name:'تدريج',price:70}]}]},
+  ...Array.from({length:9},(_,i)=>({id:20+i,name:'باقة '+i,price:90+i,full:100,saving:10,services:[{id:1,name:'قصة',price:70}],slots:[]}))];
+const bEnv = over => mkEnv({ bundles_list: async () => BD, set_ticket_bundle: async () => null, public_book_v2: async (a, st) => { st.active = { id: 55 }; st.tickets[55] = { id: 55, day: a.p_day, period: a.p_period, ticket_no: 9, status: 'upcoming', called: false, barber_name: 'أحمد', services: 'حمام كريم + صبغة', total: 220 }; return { ok: true, existing: false, ticket: { id: 55, no: 9 } }; }, ...over });
+await t('الباقات: صف «🎁 الباقات» في الأقسام (≤10 صفوف) بس لما مفيش خدمات مختارة', async () => {
+  const s = bEnv(); await wa.handle(s.env, inp({ kind: 'text', text: 'احجز' })); const r = last(s).interactive.action.sections[0].rows; assert.ok(r.length <= 10); assert.ok(r.some(x => x.id === 'bnd'));
+  const s2 = bEnv(); await wa.handle(s2.env, inp({ kind: 'id', id: wa.mk('cats', { S: '1' }) })); assert.ok(!last(s2).interactive.action.sections[0].rows.some(x => x.id === 'bnd'));
+  const s3 = mkEnv({ bundles_list: async () => [] }); await wa.handle(s3.env, inp({ kind: 'text', text: 'احجز' })); assert.ok(!last(s3).interactive.action.sections[0].rows.some(x => x.id === 'bnd')); });
+await t('قايمة الباقات من البيانات: الأسعار من bundles_list + صفحات (11 باقة)', async () => {
+  const s = bEnv(); await wa.handle(s.env, inp({ kind: 'id', id: 'bnd' })); const r = last(s).interactive.action.sections[0].rows; assert.ok(r.length <= 10); assert.match(r[0].description, /250/); assert.match(r[0].description, /60/); assert.ok(r.some(x => x.id.startsWith('bnd|pg=1')));
+  await wa.handle(s.env, inp({ kind: 'id', id: 'bnd|pg=1' })); assert.ok(last(s).interactive.action.sections[0].rows.length <= 10); });
+await t('الباقة: سؤال لكل slot لوحده، والـslot اللي ليه اختيار واحد بيتحدد لوحده', async () => {
+  const s = bEnv(); await wa.handle(s.env, inp({ kind: 'id', id: 'bsl|u=1' })); const m = last(s), rows = m.interactive.action.sections[0].rows;
+  assert.equal(rows.length, 3); assert.match(m.interactive.body.text, /تسريح الشعر/); assert.match(m.interactive.body.text, /حمام كريم/); assert.ok(rows.every(x => x.id.startsWith('bsl|u=1|q=')));
+  assert.match(rows.find(x => x.id.endsWith('q=8')).description, /الأساسي/); assert.match(rows.find(x => x.id.endsWith('q=45')).description, /من غير زيادة/);
+  await wa.handle(s.env, inp({ kind: 'id', id: rows[0].id })); const c = last(s); assert.equal(c.interactive.type, 'button'); assert.match(c.interactive.body.text, /استشوار فقط/); assert.match(c.interactive.body.text, /الإجمالي بعد الباقة: 160/); });
+await t('الباقة بدون خيارات متعددة تروح للملخص على طول وبالسعر الصح', async () => {
+  const s = bEnv(); await wa.handle(s.env, inp({ kind: 'id', id: 'bsl|u=6' })); const m = last(s); assert.equal(m.interactive.type, 'button'); assert.match(m.interactive.body.text, /الإجمالي بعد الباقة: 100/);
+  assert.ok(id(m)[0].startsWith('days|') && id(m)[0].includes('S=2.1') && id(m)[0].includes('u=6')); });
+await t('الحجز بباقة: public_book_v2 بالخدمات المفكوكة ثم set_ticket_bundle', async () => {
+  const s = bEnv(); await wa.handle(s.env, inp({ kind: 'id', id: wa.mk('ok', { S: '4.5.6.2.1', u: '1', d: '2026-12-07', p: 'e', b: 'any' }) }));
+  const names = s.calls.map(c => c[0]); assert.ok(names.indexOf('public_book_v2') < names.indexOf('set_ticket_bundle'));
+  assert.deepEqual(s.calls.find(c => c[0] === 'public_book_v2')[1].p_services, [4, 5, 6, 2, 1]); const a = s.calls.find(c => c[0] === 'set_ticket_bundle')[1]; assert.equal(a.p_id, 55); assert.equal(a.p_bundle, 1); assert.equal(a.p_phone, '01012345678');
+  assert.match(last(s).interactive.body.text, /باقة جولد/); });
+await t('فشل set_ticket_bundle: مفيش وعد بسعر الباقة والحجز يفضل قايم', async () => {
+  const s = bEnv({ set_ticket_bundle: async () => { throw new Error('خدمات الحجز مش مطابقة للباقة') } }); await wa.handle(s.env, inp({ kind: 'id', id: wa.mk('ok', { S: '4.5.6.2.1', u: '1', d: '2026-12-07', p: 'e', b: 'any' }) }));
+  const b = last(s).interactive.body.text; assert.match(b, /تم الحجز/); assert.match(b, /الكاشير هيطبّق/); assert.doesNotMatch(b, /بعد الباقة/); assert.doesNotMatch(b, /160|250/); });
+await t('حجز بباقة وعند الزبون حجز شغّال: مفيش تسجيل باقة على حجزه القديم', async () => {
+  const s = bEnv({ public_book_v2: async () => ({ ok: true, existing: true, ticket: { id: 55 } }) }); s.st.tickets[55] = { id: 55, day: '2026-12-07', period: 'evening', ticket_no: 3, status: 'upcoming', called: false, barber_name: 'أحمد', services: 'قصة شعر', total: 70 };
+  await wa.handle(s.env, inp({ kind: 'id', id: wa.mk('ok', { S: '4.5.6.2.1', u: '1', d: '2026-12-07', p: 'e', b: 'any' }) })); assert.ok(!s.calls.some(c => c[0] === 'set_ticket_bundle')); });
+await t('أكتر من خدمة: السؤال «تحب تضيف خدمة تانية؟» وبعدين كل الـids في p_services', async () => {
+  const s = mkEnv(); await wa.handle(s.env, inp({ kind: 'id', id: wa.mk('pick', { x: 1 }) })); const m = last(s); assert.match(m.interactive.body.text, /تحب تضيف خدمة تانية؟/); assert.ok(id(m)[0].startsWith('cats|')); 
+  await wa.handle(s.env, inp({ kind: 'id', id: wa.mk('pick', { x: 31, S: '1' }) })); assert.ok(id(last(s))[1].includes('S=1.31'));
+  await wa.handle(s.env, inp({ kind: 'id', id: wa.mk('ok', { S: '1.31', d: '2026-12-07', p: 'e', b: 'any' }) })); assert.deepEqual(s.calls.find(c => c[0] === 'public_book_v2')[1].p_services, [1, 31]); });
+await t('تغيير الحلاق لتذكرة بباقة: الباقة بتتسجل تاني على التذكرة الجديدة', async () => {
+  const s = bEnv({ bot_active_ticket: async () => ({ id: 55, no: 9, status: 'upcoming', bundle_id: 1 }) }); s.st.tickets[55] = { id: 55, day: '2026-12-07', period: 'evening', ticket_no: 9, status: 'upcoming', called: false, barber_name: 'أحمد', services: 'قصة شعر + حلاقة ذقن — تدريج', total: 120 };
+  SV.push({ id: 900, name: 'حلاقة ذقن — تدريج', price: 50, category: 'الدقن' }); await wa.handle(s.env, inp({ kind: 'id', id: wa.mk('cbok', { t: 55, b: 'b2' }) })); SV.pop();
+  const sb = s.calls.find(c => c[0] === 'set_ticket_bundle'); assert.ok(sb); assert.equal(sb[1].p_bundle, 1); });
 console.log(`\n${pass} tests passed`);

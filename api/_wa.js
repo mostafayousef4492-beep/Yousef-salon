@@ -85,6 +85,22 @@ async function services(S) {
   S.svc = (await S.env.rest("services?select=id,name,price,category,group_name,option_label,duration_min&active=eq.true&order=id")) || [];
   return S.svc;
 }
+async function bundles(S) {
+  if (S.bnd) return S.bnd;
+  try { const r = await S.env.rpc("bundles_list", {}); S.bnd = Array.isArray(r) ? r : []; } catch (_) { S.bnd = []; }
+  return S.bnd;
+}
+// فك الباقة لخدمات: الثابتة + اختيار كل slot. السعر الإجمالي = مجموع الخدمات − خصم الباقة (زي صفحة الحجز).
+function bundleExpand(B, u, q) {
+  const b = (B || []).find(x => x.id === +u); if (!b) return null;
+  const slots = b.slots || [], ch = q ? String(q).split(".").filter(Boolean).map(Number) : [];
+  if (ch.length !== slots.length) return null;
+  const items = (b.services || []).map(x => ({ id: x.id, name: x.name, price: +x.price || 0 }));
+  for (let i = 0; i < slots.length; i++) { const op = (slots[i].options || []).find(x => x.id === ch[i]); if (!op) return null; items.push({ id: op.id, name: op.name, price: +op.price || 0 }); }
+  const seen = new Set(), uniq = items.filter(i => !seen.has(i.id) && seen.add(i.id));
+  const full = uniq.reduce((a, i) => a + i.price, 0), saving = +b.saving || 0;
+  return { b, items: uniq, ids: uniq.map(i => i.id), full, saving, total: Math.max(full - saving, 0) };
+}
 const fm = (S, n) => Math.round(+n || 0) + " " + (S.cfg.currency || "ج.م");
 const bookingOpen = S => !(S.cfg.booking_open === false || S.cfg.booking_open === "false");
 const contactLine = S => [S.cfg.phone ? "📞 " + S.cfg.phone : "", S.cfg.address ? "📍 " + String(S.cfg.address).trim() : ""].filter(Boolean).join("\n");
@@ -123,9 +139,10 @@ async function ticketInfo(S, id) {
 }
 const dayLabel = (S, iso) => { const d = bookingDays(S.cfg, S.biz, S.env.now).find(x => x.iso === iso); return d ? d.l : iso; };
 
-function ticketText(S, t) {
+function ticketText(S, t, bd) {
   const L = [`🎫 رقم دورك: *${t.ticket_no == null ? "—" : t.ticket_no}*`, `✂️ ${t.barber_name || "أي حلاق"} · ${dayLabel(S, t.day)} · ${(PBYNAME[t.period] || [])[2] || ""}`];
-  if (t.services) L.push(`${t.services} — ${fm(S, t.total)}`);
+  if (bd) { L.push(`🎁 ${bd.name}\n${t.services}\nالإجمالي بعد الباقة: ${fm(S, Math.max((+t.total || 0) - (+bd.saving || 0), 0))}`); }
+  else if (t.services) L.push(`${t.services} — ${fm(S, t.total)}`);
   if (t.status === "in_service") L.push("🪑 دورك شغّال دلوقتي على الكرسي");
   else if (t.status === "checked_in") L.push("✅ وصلت — مستني دورك");
   else {
@@ -142,14 +159,16 @@ function ticketButtons(t) {
   if (t.status === "upcoming") return [[mk("st", { t: t.id }), "🔄 حالة دوري"], [mk("cb", { t: t.id }), "👤 غيّر الحلاق"], [mk("cx", { t: t.id }), "❌ إلغاء الحجز"]];
   return [[mk("st", { t: t.id }), "🔄 حالة دوري"], [mk("book"), "📅 حجز جديد"]];
 }
-async function showTicket(S, id, pre) {
+async function showTicket(S, id, pre, bundleId) {
   const t = await ticketInfo(S, id);
   if (!t) return S.env.send(text("مش لاقي حجز نشط على رقمك. اكتب «احجز» عشان تحجز دور."));
   t.id = id;
   if (["done", "cancelled", "no_show"].includes(t.status)) {
     return S.env.send(buttons(t.status === "done" ? "شكرًا لزيارتك 🙏 نورتنا." : t.status === "no_show" ? "الكاشير سجّل إنك مش موجود وقت دورك. تقدر تحجز دور جديد." : "الحجز اتلغى. تقدر تحجز دور جديد في أي وقت.", [[mk("book"), "📅 احجز دور جديد"]]));
   }
-  await S.env.send(buttons((pre ? pre + "\n\n" : "") + ticketText(S, t), ticketButtons(t)));
+  if (bundleId === undefined) { const a = await activeTicket(S).catch(() => null); bundleId = a && a.id === id ? a.bundle_id : null; }
+  const bd = bundleId ? (await bundles(S)).find(x => x.id === +bundleId) : null;
+  await S.env.send(buttons((pre ? pre + "\n\n" : "") + ticketText(S, t, bd), ticketButtons(t)));
 }
 
 // ===== الإجراءات =====
@@ -178,6 +197,7 @@ const ACTIONS = {
     const sel = sids(o);
     const body = sel.length ? `اخترت: ${sel.map(id => (sv.find(x => x.id === id) || {}).name).filter(Boolean).join(" + ")}\nتحب تضيف من أنهي قسم؟` : "اختار القسم:";
     const rows = cats.slice(0, 9).map((c, i) => [mk("svc", { c: i, pg: 0, S: o.S }), `${SEC_ICON[c] || "•"} ${c}`]);
+    if (!sel.length && (await bundles(S)).length) rows.push([mk("bnd"), "🎁 الباقات", "أوفر من الخدمات لوحدها"]);
     S.cats = cats;
     await S.env.send(list(body, "الأقسام", rows, "الخدمات"));
   },
@@ -203,23 +223,60 @@ const ACTIONS = {
     }
     const S2 = sel.join("."), names = sel.map(i => sv.find(x => x.id === i)).filter(Boolean);
     const total = names.reduce((a, x) => a + (+x.price || 0), 0);
-    await S.env.send(buttons(`تمام ✅\n${names.map(x => `• ${x.name} — ${fm(S, x.price)}`).join("\n")}\nالإجمالي: ${fm(S, total)}`, [[mk("days", { S: S2 }), "✅ كمّل الحجز"], [mk("cats", { S: S2 }), "➕ خدمة تانية"], [mk("book"), "🔁 ابدأ من الأول"]]));
+    await S.env.send(buttons(`تمام ✅\n${names.map(x => `• ${x.name} — ${fm(S, x.price)}`).join("\n")}\nالإجمالي: ${fm(S, total)}\n\nتحب تضيف خدمة تانية؟`, [[mk("cats", { S: S2 }), "➕ آه، خدمة تانية"], [mk("days", { S: S2 }), "✅ لأ، كمّل الحجز"], [mk("book"), "🔁 ابدأ من الأول"]]));
+  },
+
+  // ===== الباقات: بتتقرا من bundles_list (من غير أسعار ثابتة). الباقة = خدمات ثابتة + اختيار واحد لكل slot =====
+  async bnd(S, o) {
+    const B = await bundles(S);
+    if (!B.length) { await S.env.send(text("مفيش باقات متاحة دلوقتي.")); return ACTIONS.cats(S, {}); }
+    const pg = +o.pg || 0, slice = B.slice(pg * PAGE, pg * PAGE + PAGE);
+    const rows = slice.map(b => [mk("bsl", { u: b.id }), b.name, `${(b.slots || []).length ? "من " : ""}${fm(S, b.price)} · وفّر ${fm(S, b.saving)}`]);
+    if ((pg + 1) * PAGE < B.length) rows.push([mk("bnd", { pg: pg + 1 }), "المزيد ▶", "باقي الباقات"]);
+    rows.push([mk("cats"), "◀ الأقسام", ""]);
+    await S.env.send(list("🎁 الباقات — أوفر من الخدمات لوحدها", "الباقات", rows, "الباقات"));
+  },
+
+  async bsl(S, o) {
+    const b = (await bundles(S)).find(x => x.id === +o.u);
+    if (!b) return ACTIONS.bnd(S, {});
+    const slots = b.slots || [], q = o.q ? String(o.q).split(".").filter(Boolean).map(Number) : [];
+    for (let i = 0; i < q.length; i++) if (!slots[i] || !(slots[i].options || []).some(x => x.id === q[i])) return ACTIONS.bsl(S, { u: o.u });
+    const first = !o.q;
+    while (q.length < slots.length) {
+      const s = slots[q.length], opts = s.options || [];
+      if (!opts.length) { await S.env.send(text("الباقة دي مش متاحة دلوقتي.")); return ACTIONS.bnd(S, {}); }
+      if (opts.length === 1) { q.push(opts[0].id); continue; }
+      const base = opts.find(x => x.id === s.base), pre = q.join(".");
+      const intro = first ? `🎁 ${b.name} — من ${fm(S, b.price)}${(b.services || []).length ? "\nبتشمل: " + b.services.map(x => x.name).join("، ") : ""}\n\n` : "";
+      const rows = opts.slice(0, 10).map(x => { const d = base ? (+x.price || 0) - (+base.price || 0) : 0; return [mk("bsl", { u: o.u, q: (pre ? pre + "." : "") + x.id }), x.name, `${fm(S, x.price)} · ${x.id === s.base ? "الأساسي في الباقة" : d > 0 ? "زيادة " + fm(S, d) : d < 0 ? "أرخص " + fm(S, -d) : "من غير زيادة"}`]; });
+      await S.env.send(list(`${intro}اختار ${s.group}:`, "الاختيارات", rows, s.group));
+      return;
+    }
+    return ACTIONS.bcf(S, { u: o.u, q: q.join(".") });
+  },
+
+  async bcf(S, o) {
+    const x = bundleExpand(await bundles(S), o.u, o.q);
+    if (!x) return ACTIONS.bnd(S, {});
+    const S2 = x.ids.join(".");
+    await S.env.send(buttons(`🎁 ${x.b.name}\n${x.items.map(i => `• ${i.name} — ${fm(S, i.price)}`).join("\n")}\nالخدمات لوحدها: ${fm(S, x.full)}\nخصم الباقة: − ${fm(S, x.saving)}\nالإجمالي بعد الباقة: ${fm(S, x.total)}`, [[mk("days", { S: S2, u: o.u }), "✅ كمّل الحجز"], [mk("bnd"), "◀ باقة تانية"], [mk("book"), "🔁 ابدأ من الأول"]]));
   },
 
   async days(S, o) {
     if (!sids(o).length) return ACTIONS.cats(S, {});
     const ds = bookingDays(S.cfg, S.biz, S.env.now).filter(d => !d.off && (d.i > 0 || periodsFor(0, S.env.now).length));
     if (!ds.length) return S.env.send(text("مفيش مواعيد متاحة للحجز دلوقتي.\n" + contactLine(S)));
-    if (ds.length === 1) return ACTIONS.per(S, { S: o.S, d: ds[0].iso });
-    await S.env.send(list("اختار اليوم:", "الأيام", ds.map(d => [mk("per", { S: o.S, d: d.iso }), d.l, d.iso]), "اليوم"));
+    if (ds.length === 1) return ACTIONS.per(S, { S: o.S, u: o.u, d: ds[0].iso });
+    await S.env.send(list("اختار اليوم:", "الأيام", ds.map(d => [mk("per", { S: o.S, u: o.u, d: d.iso }), d.l, d.iso]), "اليوم"));
   },
 
   async per(S, o) {
     const d = bookingDays(S.cfg, S.biz, S.env.now).find(x => x.iso === o.d);
     if (!d || d.off) return ACTIONS.days(S, o);
     const ps = periodsFor(d.i, S.env.now);
-    if (!ps.length) return S.env.send(text("الفترات اللي فاتت قفلت النهارده. اختار يوم تاني.")).then(() => ACTIONS.days(S, { S: o.S }));
-    await S.env.send(list(`${d.l} — اختار الفترة:`, "الفترات", ps.map(p => [mk("bar", { S: o.S, d: o.d, p: p[0] }), p[2], p[3]]), "الفترة"));
+    if (!ps.length) return S.env.send(text("الفترات اللي فاتت قفلت النهارده. اختار يوم تاني.")).then(() => ACTIONS.days(S, { S: o.S, u: o.u }));
+    await S.env.send(list(`${d.l} — اختار الفترة:`, "الفترات", ps.map(p => [mk("bar", { S: o.S, u: o.u, d: o.d, p: p[0] }), p[2], p[3]]), "الفترة"));
   },
 
   async bar(S, o) {
@@ -237,9 +294,9 @@ const ACTIONS = {
     const sv = await services(S), sel = sids(o).map(i => sv.find(x => x.id === i)).filter(Boolean), p = PCODE[o.p];
     if (!sel.length || !p) return ACTIONS.cats(S, {});
     let bn = "أي حلاق (الأقل زحمة)";
-    if (o.b !== "any") { const { L } = await barbersFor(S, o.d, p[1]); const b = L.find(x => x.id === o.b); if (!b) { await S.env.send(text("الحلاق ده مش متاح في الفترة دي.")); return ACTIONS.bar(S, { S: o.S, d: o.d, p: o.p }); } bn = b.full_name; }
+    if (o.b !== "any") { const { L } = await barbersFor(S, o.d, p[1]); const b = L.find(x => x.id === o.b); if (!b) { await S.env.send(text("الحلاق ده مش متاح في الفترة دي.")); return ACTIONS.bar(S, { S: o.S, u: o.u, d: o.d, p: o.p }); } bn = b.full_name; }
     const total = sel.reduce((a, x) => a + (+x.price || 0), 0);
-    await S.env.send(buttons(`راجع حجزك:\n${sel.map(x => `• ${x.name} — ${fm(S, x.price)}`).join("\n")}\n✂️ ${bn}\n📅 ${dayLabel(S, o.d)} · ${p[2]}\nالإجمالي: ${fm(S, total)}`, [[mk("ok", o), "✅ تأكيد الحجز"], [mk("days", { S: o.S }), "✏️ تعديل الميعاد"], [mk("menu"), "❌ إلغاء"]]));
+    await S.env.send(buttons(`راجع حجزك:\n${sel.map(x => `• ${x.name} — ${fm(S, x.price)}`).join("\n")}\n✂️ ${bn}\n📅 ${dayLabel(S, o.d)} · ${p[2]}\nالإجمالي: ${fm(S, total)}`, [[mk("ok", o), "✅ تأكيد الحجز"], [mk("days", { S: o.S, u: o.u }), "✏️ تعديل الميعاد"], [mk("menu"), "❌ إلغاء"]]));
   },
 
   async ok(S, o) {
@@ -249,7 +306,13 @@ const ACTIONS = {
     const r = await S.env.rpc("public_book_v2", { p_name: profName(S.inp.name), p_phone: S.inp.phone, p_barber: o.b === "any" ? null : o.b, p_day: o.d, p_period: p[1], p_services: sel });
     const t = r && r.ticket;
     if (!t) throw new Error("الحجز لم يتأكد، جرّب تاني");
-    return showTicket(S, t.id, r.existing ? "عندك حجز شغّال بالفعل — ده دورك 👇" : "تم الحجز ✓");
+    if (r.existing) return showTicket(S, t.id, "عندك حجز شغّال بالفعل — ده دورك 👇");
+    if (!o.u) return showTicket(S, t.id, "تم الحجز ✓");
+    // الباقة: بنسجّلها بعد ما التذكرة تتعمل. لو فشلت متوعدش الزبون بسعر الباقة.
+    const bd = (await bundles(S)).find(x => x.id === +o.u);
+    let attached = false;
+    try { await S.env.rpc("set_ticket_bundle", { p_id: t.id, p_bundle: +o.u, p_phone: S.inp.phone }); attached = true; } catch (e) { console.error("set_ticket_bundle", e && e.message); }
+    return showTicket(S, t.id, attached ? "تم الحجز ✓" : "تم الحجز ✓\n⚠️ مقدرناش نسجّل الباقة على حجزك دلوقتي — الكاشير هيطبّق سعر الباقة وانت في الصالون.", attached && bd ? bd.id : null);
   },
 
   async menu(S) { return menu(S); },
@@ -291,15 +354,23 @@ const ACTIONS = {
     const sv = await services(S), ids = String(t.services || "").split(" + ").map(n => (sv.find(x => x.name === n.trim()) || {}).id);
     if (!ids.length || ids.some(x => !x)) return S.env.send(text("مقدرتش أنقل الخدمات تلقائي. كلّم الصالون عشان نغيّر الحلاق.\n" + contactLine(S)));
     const p = PBYNAME[t.period];
+    const act = await activeTicket(S).catch(() => null), bid = act && act.id === +o.t ? act.bundle_id : null;
     await S.env.rpc("public_cancel", { p_id: +o.t, p_phone: S.inp.phone });
     let r; try { r = await S.env.rpc("public_book_v2", { p_name: profName(S.inp.name), p_phone: S.inp.phone, p_barber: o.b, p_day: t.day, p_period: p[1], p_services: ids }); } catch (e) {
       // رجّع الحجز بأي حلاق بدل ما الزبون يفضل من غير دور
       r = await S.env.rpc("public_book_v2", { p_name: profName(S.inp.name), p_phone: S.inp.phone, p_barber: null, p_day: t.day, p_period: p[1], p_services: ids });
-      return showTicket(S, r.ticket.id, "الحلاق ده اتحجز قبلك، فرجّعنا حجزك مع أي حلاق متاح:");
+      return rebundle(S, r.ticket.id, bid, "الحلاق ده اتحجز قبلك، فرجّعنا حجزك مع أي حلاق متاح:");
     }
-    return showTicket(S, r.ticket.id, "اتغيّر الحلاق ✓");
+    return rebundle(S, r.ticket.id, bid, "اتغيّر الحلاق ✓");
   },
 };
+
+// بعد إعادة الحجز (تغيير الحلاق) بنرجّع تسجيل الباقة لو كانت على التذكرة القديمة
+async function rebundle(S, id, bid, pre) {
+  if (!bid) return showTicket(S, id, pre);
+  let ok = false; try { await S.env.rpc("set_ticket_bundle", { p_id: id, p_bundle: +bid, p_phone: S.inp.phone }); ok = true; } catch (e) { console.error("set_ticket_bundle", e && e.message); }
+  return showTicket(S, id, ok ? pre : pre + "\n⚠️ مقدرناش نسجّل الباقة تاني على الحجز — الكاشير هيطبّق سعر الباقة وانت في الصالون.", ok ? +bid : null);
+}
 
 async function barbersFor(S, day, period) {
   const [L, arrRows, lv] = await Promise.all([
