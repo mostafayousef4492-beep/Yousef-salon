@@ -30,12 +30,13 @@ function serviceFor(style) {
 // برومبت إنجليزي ثابت: بنغيّر الشعر بس، وبنقفل كل حاجة تانية
 function buildPrompt(style) {
   return [
-    'Edit this portrait photograph of a man.',
-    'Keep his face, facial features, identity, skin tone, facial hair, expression, pose, clothing, background and lighting exactly the same.',
+    'Image 0 is a photo of a man.',
+    'Keep the same man from image 0: same face, same eyes, same nose, same mouth, same ears, same skin tone, same beard, same expression, same pose, same clothes, same background, same lighting and same camera angle.',
     'Change ONLY the hair on his head to a barbershop "' + style.en + '" haircut (' + style.cat + ' family).',
-    'Photorealistic barbershop result, natural hair texture, same camera angle, same framing.',
-    'Do not change the face. Do not add text, watermarks or extra people.'
+    'Photorealistic barbershop result, natural hair texture.',
+    'Do not change the face. Do not add text, watermarks or other people.'
   ].join(' ');
 }
 
 module.exports = { STYLES, resolveStyle, serviceFor, buildPrompt };
+

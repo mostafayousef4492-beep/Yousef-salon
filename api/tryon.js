@@ -5,7 +5,9 @@ const { generate } = require('./_tryon_providers.js');
 
 const MAX_BODY = 3 * 1024 * 1024;   // الصورة بتتصغّر في المتصفح قبل الإرسال
 const PER_IP_PER_HOUR = 5;
-const DAILY_CAP = 150;              // حماية من استهلاك المسار المجاني
+// حد الاستخدام اليومي: من إعدادات Vercel، و45 افتراضيًا (سقف ~97 جنيه/يوم على المسار المدفوع).
+// لو رجعنا للمسار المجاني على Cloudflare، حط TRYON_DAILY_CAP=150
+const DAILY_CAP = Number(process.env.TRYON_DAILY_CAP || 150);
 
 const hits = new Map();             // ip -> [timestamps]
 let dayKey = '';
@@ -46,7 +48,7 @@ module.exports = async function handler(req, res) {
 
   try {
     const started = Date.now();
-    const out = await generate({ prompt: buildPrompt(style), dataUrl: body.image });
+    const out = await generate({ prompt: buildPrompt(style), dataUrl: body.image, w: Number(body.w) || 0, h: Number(body.h) || 0 });
     const service = serviceFor(style);
     res.status(200).json({
       image: out.image,
@@ -63,7 +65,9 @@ module.exports = async function handler(req, res) {
       return;
     }
     if (code === 'bad_image') { res.status(400).json({ error: err.message }); return; }
+    if (code === 'image_too_big') { res.status(400).json({ error: err.message, code }); return; }
     console.error('[tryon] provider failed:', err && err.message);
     res.status(502).json({ error: 'مقدرناش نعمل الصورة دلوقتي، جرّب تاني' });
   }
 };
+
