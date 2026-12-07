@@ -56,19 +56,31 @@ async function runWorkersAI({ prompt, image, mime, w, h }) {
     throw e;
   }
   const out = targetSize(w, h);
-  const form = new FormData();
-  form.append('prompt', prompt);
-  form.append(CF_IMAGE_FIELD, new Blob([image], { type: mime }), 'face.jpg');
-  form.append('width', String(out.width));
-  form.append('height', String(out.height));
-  const r = await fetch(
-    'https://api.cloudflare.com/client/v4/accounts/' + account + '/ai/run/' + CF_MODEL,
-    { method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: form }
-  );
-  const text = await r.text();
-  let json = null;
-  try { json = JSON.parse(text); } catch (e) {}
-  if (!r.ok || !json || json.success === false) {
+
+  // بعض إصدارات الموديل بترفض width/height مع صورة مرجع، فبنجرب بالمقاس
+  // الأول، ولو رجع خطأ بنعيد من غير المقاس. الاتنين بيشتغلوا، واحد أنضف.
+  async function call(withSize) {
+    const form = new FormData();
+    form.append('prompt', prompt);
+    form.append(CF_IMAGE_FIELD, new Blob([image], { type: mime }), 'face.jpg');
+    if (withSize) {
+      form.append('width', String(out.width));
+      form.append('height', String(out.height));
+    }
+    const r = await fetch(
+      'https://api.cloudflare.com/client/v4/accounts/' + account + '/ai/run/' + CF_MODEL,
+      { method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: form }
+    );
+    const text = await r.text();
+    let json = null;
+    try { json = JSON.parse(text); } catch (e) {}
+    return { ok: r.ok && json && json.success !== false, json, text };
+  }
+
+  let res = await call(true);
+  if (!res.ok) res = await call(false);
+  const { json, text } = res;
+  if (!res.ok || !json || json.success === false) {
     const detail = (json && json.errors && json.errors[0] && json.errors[0].message) || text.slice(0, 300);
     const e = new Error('Cloudflare رجّع خطأ: ' + detail);
     e.code = 'provider_error';
