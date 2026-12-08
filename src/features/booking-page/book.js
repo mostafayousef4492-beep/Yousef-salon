@@ -19,7 +19,7 @@ const aheadN=()=>{const n=Math.max(+C.cfg.days_ahead||5,1);return C.b.s.some(id=
 const bkDays=()=>[...Array(aheadN())].map((_,i)=>{const d=C.biz&&C.biz.open&&C.biz.day?new Date(C.biz.day+"T12:00:00"):new Date();d.setDate(d.getDate()+i);return{i,iso:d.toLocaleDateString("en-CA"),off:d.getDay()==C.cfg.weekly_off,l:i?d.toLocaleDateString("ar-EG",{weekday:"short",day:"numeric",month:"numeric"}):"اليوم"}});
 // ===== كروت الباقات: كارت واحد للعريس وللباقات، والبيانات كلها من الجداول =====
 function pkgCard(o){
-  const li=x=>x.lbl?`<li class="lbl">${esc(ar(x.lbl))}</li>`:`<li${(x.t||"").length>22?' class="w"':''}>${esc(x.t)}</li>`;
+  const li=x=>x.lbl?`<li class="lbl">${esc(ar(x.lbl))}</li>`:`<li${(x.t||"").length>22?' class="w"':''}>${esc(ar(x.t))}</li>`;
   return `<button type="button" class="gr-card${o.on?" sel":""}" onclick="${o.click}" aria-pressed="${o.on?"true":"false"}">`+
     `<div class="gr-hd"><div class="gr-name">${esc(o.name)}</div><div class="gr-pr">`+
       `<div class="gr-price"><span class="gr-tick">✓</span>${o.from?'<span class="gr-from">من</span>':""}${o.price}<i>${esc(C.cfg.currency)}</i></div>`+
