@@ -17,6 +17,83 @@ const ST={upcoming:"قادم",checked_in:"وصل",in_service:"على الكرس�
 const GROOM="خط العريس";
 const aheadN=()=>{const n=Math.max(+C.cfg.days_ahead||5,1);return C.b.s.some(id=>{const x=C.sv.find(y=>y.id==id);return x&&(x.category||"")===GROOM})?n:Math.min(n,1)};
 const bkDays=()=>[...Array(aheadN())].map((_,i)=>{const d=C.biz&&C.biz.open&&C.biz.day?new Date(C.biz.day+"T12:00:00"):new Date();d.setDate(d.getDate()+i);return{i,iso:d.toLocaleDateString("en-CA"),off:d.getDay()==C.cfg.weekly_off,l:i?d.toLocaleDateString("ar-EG",{weekday:"short",day:"numeric",month:"numeric"}):"اليوم"}});
+// ===== خط العريس: كروت الباقات من جدول الخدمات (مفيش أسعار مكتوبة في الكود) =====
+const groomSvc=()=>C.sv.filter(x=>(x.category||"")===GROOM).sort((a,b)=>(+a.price||0)-(+b.price||0));
+const groomBullets=d=>String(d||"").split(".").map(s=>s.trim()).filter(Boolean).flatMap(s=>s.split("+").map(t=>t.trim()).filter(Boolean));
+function groomHTML(b){const L=groomSvc();if(!L.length)return "";
+  return `<div class="gr"><div class="gr-h"><div class="gr-t">خط العريس</div><div class="gr-s">قص ودقن وبشرة وفنش لوك<br>والعريس بيتم من أوله لآخره</div></div>`+
+  L.map(x=>{const on=b.s.includes(x.id),bl=groomBullets(x.description);
+    return `<button type="button" class="gr-card${on?" sel":""}" onclick="tgS(${x.id})" aria-pressed="${on?"true":"false"}"><div class="gr-top"><div class="gr-name">${esc(x.name)}</div><div class="gr-price">${fm(x.price)}</div></div>`+
+      (x.duration_min?`<div class="gr-dur">~${x.duration_min} دقيقة</div>`:"")+
+      (bl.length?`<ul class="gr-b">${bl.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:"")+`</button>`}).join("")+
+  `<div class="gr-foot">الأسعار داخل المحل${+C.cfg.outside_fee>0?` · خارج المحل + ${fm(+C.cfg.outside_fee)}`:""}</div></div>`}
+
+const contact=()=>`<div class="foot m">${C.cfg.phone?`للاستفسار: <a href="tel:${esc(C.cfg.phone)}">${esc(C.cfg.phone)}</a>`:""}${C.cfg.address?`<div>${esc(C.cfg.address)}</div>`:""}<div style="margin-top:8px"><a href="/">تطبيق الصالون (النقاط والعروض)</a></div></div>`;
+
+async function init(){
+  try{const{data:bz}=await sb.rpc("business_day_state");if(bz)C.biz=bz}catch(e){}
+  const{data}=await sb.from("app_settings").select("*");(data||[]).forEach(r=>C.cfg[r.key]=r.value);
+  document.title="احجز دورك - "+C.cfg.salon_name;$("bn").textContent=C.cfg.salon_name;
+  if(KIOSK){store.del("salon_book_last");store.del("salon_book_info")}
+  const i=KIOSK?null:store.get("salon_book_info");if(i){C.f.n=i.n||"";C.f.p=i.p||""}
+  try{const q=new URLSearchParams(location.search),tid=q.get("t"),tp=(q.get("p")||"").replace(/\D/g,"");
+    if(tid&&/^\d+$/.test(tid)&&tp){store.set("salon_book_last",{id:+tid,p:tp});history.replaceState(null,"",location.pathname)}}catch(e){}
+  if(store.get("salon_book_last"))return showTicket();
+// مستقلة عن app.js: بتستخدم Supabase بدون جلسة (anon) فمبتأثرش على دخول الموظفين أو العملاء في المتصفح ده.
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+const $=i=>document.getElementById(i),put=h=>$("app").innerHTML=h;
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const C={cfg:{salon_name:"صالون أبو يوسف",phone:"",address:"",currency:"ج.م",days_ahead:5,weekly_off:5,booking_open:true},sv:[],b:{s:[],day:0,period:null,barber:undefined},f:{n:"",p:""}};
+const fm=n=>Math.round(n).toLocaleString("ar-EG")+" "+C.cfg.currency;
+const toast=t=>{const e=document.createElement("div");e.className="toast";e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2600)};
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+// وضع التابلت (/book?kiosk=1): التابلت مشترك بين زبائن كتير، فمبنحفظش بيانات زبون ولا تذكرته للزبون اللي بعده، وبيرجع لنموذج جديد بعد الحجز
+const KIOSK=(()=>{try{if(/[?&]kiosk=1/.test(location.search))store.set("salon_kiosk",1);return !!store.get("salon_kiosk")}catch(e){return false}})();
+function kioskReset(){clearInterval(C.poll);clearTimeout(C.kt);store.del("salon_book_last");store.del("salon_book_info");C.f.n="";C.f.p="";start()}
+const dig=s=>String(s||"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\D/g,"");
+const PERIODS=[["morning","الصبح","6ص–12ظ",12],["afternoon","العصر","12–5م",17],["evening","المساء","5م–12",24],["night","بعد منتصف الليل","12–6ص",6]];
+const PLB={morning:"الصبح",afternoon:"العصر",evening:"المساء",night:"بعد منتصف الليل"};
+const ST={upcoming:"قادم",checked_in:"وصل",in_service:"على الكرسي",done:"خلص",cancelled:"ملغي"};
+const GROOM="خط العريس";
+const aheadN=()=>{const n=Math.max(+C.cfg.days_ahead||5,1);return C.b.s.some(id=>{const x=C.sv.find(y=>y.id==id);return x&&(x.category||"")===GROOM})?n:Math.min(n,1)};
+const bkDays=()=>[...Array(aheadN())].map((_,i)=>{const d=C.biz&&C.biz.open&&C.biz.day?new Date(C.biz.day+"T12:00:00"):new Date();d.setDate(d.getDate()+i);return{i,iso:d.toLocaleDateString("en-CA"),off:d.getDay()==C.cfg.weekly_off,l:i?d.toLocaleDateString("ar-EG",{weekday:"short",day:"numeric",month:"numeric"}):"اليوم"}});
+// ===== كروت الباقات: كارت واحد للعريس وللباقات، والبيانات كلها من الجداول =====
+function pkgCard(o){
+  const li=x=>x.lbl?`<li class="lbl">${esc(ar(x.lbl))}</li>`:`<li${(x.t||"").length>22?' class="w"':''}>${esc(x.t)}</li>`;
+  return `<button type="button" class="gr-card${o.on?" sel":""}" onclick="${o.click}" aria-pressed="${o.on?"true":"false"}">`+
+    `<div class="gr-hd"><div class="gr-name">${esc(o.name)}</div><div class="gr-pr">`+
+      `<div class="gr-price"><span class="gr-tick">✓</span>${o.from?'<span class="gr-from">من</span>':""}${o.price}<i>${esc(C.cfg.currency)}</i></div>`+
+      (o.dur?`<div class="gr-dur">${o.dur}</div>`:"")+`</div></div>`+
+    (o.bullets&&o.bullets.length?`<ul class="gr-b">${o.bullets.map(li).join("")}</ul>`:"")+
+    (o.foot?`<div class="gr-foot-r">${o.foot}</div>`:"")+`</button>`}
+
+const ar=s=>String(s??"").replace(/[0-9]/g,d=>"٠١٢٣٤٥٦٧٨٩"[+d]);
+// الوصف المخزّن بيتقري جمل وجملة فيها «:» بتبقى عنوان، والباقي بنود على «+» — من غير أي كلام من عندنا
+function pkgBullets(d){const out=[];
+  String(d||"").split(".").map(x=>x.trim()).filter(Boolean).forEach(sn=>{
+    const i=sn.indexOf(":");
+    if(i>0){out.push({lbl:sn.slice(0,i).trim()});sn=sn.slice(i+1)}
+    sn.split("+").map(x=>x.trim()).filter(Boolean).forEach(t=>out.push({t}))});
+  return out}
+
+// خدمات خط العريس (قسم في جدول الخدمات) — كروت بسعر ومدة ومحتوى من السجل نفسه
+const groomSvc=()=>C.sv.filter(x=>(x.category||"")===GROOM).sort((a,b)=>(+a.price||0)-(+b.price||0));
+function groomHTML(b){const L=groomSvc();if(!L.length)return"";
+  return `<div class="gr"><div class="gr-h"><div class="gr-t">خط العريس</div><div class="gr-s">قص ودقن وبشرة وفنش لوك<br>والعريس بيتم من أوله لآخره</div><div class="gr-hr"></div></div><div class="gr-cards">`+
+  L.map(x=>pkgCard({name:x.name,price:Math.round(x.price).toLocaleString("ar-EG"),dur:x.duration_min?ar(x.duration_min)+" دقيقة":"",
+    bullets:pkgBullets(x.description),on:b.s.includes(x.id),click:`tgS(${x.id})`})).join("")+
+  `</div><div class="gr-foot">الأسعار داخل المحل${+C.cfg.outside_fee>0?` · خارج المحل + ${fm(+C.cfg.outside_fee)}`:""}</div></div>`}
+
+// الباقات (جدول bundles عن طريق bundles_list) — الكارت بيوضّح اللي جواها من الخدمات والخانات
+function bundlesHTML(b){const L=(BN.L||[]).slice().sort((a,b)=>(+a.price||0)-(+b.price||0));if(!L.length)return"";
+  return `<h2>الباقات <span class="m">(أوفر من الخدمات لوحدها)</span></h2><div class="gr-cards">`+
+  L.map(x=>{const sl=BN.slots(x),full=+x.full||0,pr=+x.price||0;
+    const bl=[...(x.services||[]).map(s=>({t:s.name})),...sl.map(s=>({t:s.group+" (اختيار)"}))];
+    return pkgCard({name:x.name,from:sl.length>0,price:Math.round(pr).toLocaleString("ar-EG"),dur:x.dur?ar(x.dur)+" دقيقة":"",
+      bullets:bl,foot:full>pr?`<span>الخدمات لوحدها ${fm(full)}</span><span class="sep"></span><span>توفير ${fm(full-pr)}</span>`:"",
+      on:b.bd==x.id,click:`tgB(${x.id})`})}).join("")+
+  `</div>`}
+
 const contact=()=>`<div class="foot m">${C.cfg.phone?`للاستفسار: <a href="tel:${esc(C.cfg.phone)}">${esc(C.cfg.phone)}</a>`:""}${C.cfg.address?`<div>${esc(C.cfg.address)}</div>`:""}<div style="margin-top:8px"><a href="/">تطبيق الصالون (النقاط والعروض)</a></div></div>`;
 
 async function init(){
@@ -41,7 +118,7 @@ async function start(){
 
 function draw(){const b=C.b,days=bkDays();if(b.day>=days.length){b.day=0;b.period=null;b.barber=undefined}
   put(`<h1>احجز دورك</h1><p class="m" style="margin:0 0 4px">من غير تسجيل ولا تحميل تطبيق — اختار وخد رقم دورك.</p>${C.fromCut?`<div class="box" style="margin:8px 0;border-color:var(--gold2)"><b>القصة اللي اخترتها: ${esc(C.fromCut)}</b><div class="m">الخدمة متحددة تحت — كمّل الحجز.</div></div>`:""}
-${+C.cfg.outside_fee>0?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0"><button class="chip ${b.out?"":"sel"}" style="justify-content:center;min-height:44px" onclick="C.b.out=0;draw()"><b>🏪 داخل المحل</b></button><button class="chip ${b.out?"sel":""}" style="justify-content:center;min-height:44px" onclick="C.b.out=1;draw()"><b>🏠 خارج المحل</b><span class="m">+ ${fm(+C.cfg.outside_fee)}</span></button></div>`:""}${BN.html(b,"tgB",fm)}<h2>الخدمات <span class="m" style="color:${b.s.length?"var(--mute)":"var(--red,#d9534f)"}">${b.s.length?"✓ اخترت "+b.s.length:"(لازم تختار خدمة واحدة على الأقل)"}</span></h2>${SG.render(C.sv,b.s,(x,s,sh)=>`<button class="chip ${s?"sel":""}" onclick="tgS(${x.id})">${BN.star(b,x.id)}${esc(sh?SG.label(x):x.name)} · ${x.price}</button>`)}${BN.summary(b,C.sv,fm,"draw")}
+${+C.cfg.outside_fee>0?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0"><button class="chip ${b.out?"":"sel"}" style="justify-content:center;min-height:44px" onclick="C.b.out=0;draw()"><b>🏪 داخل المحل</b></button><button class="chip ${b.out?"sel":""}" style="justify-content:center;min-height:44px" onclick="C.b.out=1;draw()"><b>🏠 خارج المحل</b><span class="m">+ ${fm(+C.cfg.outside_fee)}</span></button></div>`:""}${bundlesHTML(b)}${groomHTML(b)}<h2>الخدمات <span class="m" style="color:${b.s.length?"var(--mute)":"var(--red,#d9534f)"}">${b.s.length?"✓ اخترت "+b.s.length:"(لازم تختار خدمة واحدة على الأقل)"}</span></h2>${SG.render(C.sv.filter(x=>(x.category||"")!==GROOM),b.s,(x,s,sh)=>`<button class="chip ${s?"sel":""}" onclick="tgS(${x.id})">${BN.star(b,x.id)}${esc(sh?SG.label(x):x.name)} · ${x.price}</button>`)}${BN.summary(b,C.sv,fm,"draw")}
 <h2>اليوم</h2><div class="chips">${days.map(x=>`<button class="chip ${b.day==x.i?"sel":""}" ${x.off?"disabled":""} onclick="C.b.day=${x.i};C.b.period=null;C.b.barber=undefined;draw()">${x.l}</button>`).join("")}</div>
 <h2>الفترة</h2><div class="chips">${PERIODS.map(p=>`<button class="chip ${b.period==p[0]?"sel":""}" ${b.day==0&&new Date().getHours()>=p[3]?"disabled":""} onclick="C.b.period='${p[0]}';C.b.barber=undefined;draw()">${p[1]} <span class="m">${p[2]}</span></button>`).join("")}</div>
 <div id="bl"></div>
