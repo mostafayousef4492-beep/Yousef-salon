@@ -265,7 +265,10 @@ const ACTIONS = {
 
   async days(S, o) {
     if (!sids(o).length) return ACTIONS.cats(S, {});
-    const ds = bookingDays(S.cfg, S.biz, S.env.now).filter(d => !d.off && (d.i > 0 || periodsFor(0, S.env.now).length));
+    const sv = await services(S), ids = sids(o);
+    const groom = ids.some(i => { const x = sv.find(y => y.id === i); return x && (x.category || "") === "خط العريس"; });
+    const all = bookingDays(S.cfg, S.biz, S.env.now);
+    const ds = (groom ? all : all.slice(0, 1)).filter(d => !d.off && (d.i > 0 || periodsFor(0, S.env.now).length));
     if (!ds.length) return S.env.send(text("مفيش مواعيد متاحة للحجز دلوقتي.\n" + contactLine(S)));
     if (ds.length === 1) return ACTIONS.per(S, { S: o.S, u: o.u, d: ds[0].iso });
     await S.env.send(list("اختار اليوم:", "الأيام", ds.map(d => [mk("per", { S: o.S, u: o.u, d: d.iso }), d.l, d.iso]), "اليوم"));
