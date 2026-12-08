@@ -17,46 +17,6 @@ const ST={upcoming:"قادم",checked_in:"وصل",in_service:"على الكرس�
 const GROOM="خط العريس";
 const aheadN=()=>{const n=Math.max(+C.cfg.days_ahead||5,1);return C.b.s.some(id=>{const x=C.sv.find(y=>y.id==id);return x&&(x.category||"")===GROOM})?n:Math.min(n,1)};
 const bkDays=()=>[...Array(aheadN())].map((_,i)=>{const d=C.biz&&C.biz.open&&C.biz.day?new Date(C.biz.day+"T12:00:00"):new Date();d.setDate(d.getDate()+i);return{i,iso:d.toLocaleDateString("en-CA"),off:d.getDay()==C.cfg.weekly_off,l:i?d.toLocaleDateString("ar-EG",{weekday:"short",day:"numeric",month:"numeric"}):"اليوم"}});
-// ===== خط العريس: كروت الباقات من جدول الخدمات (مفيش أسعار مكتوبة في الكود) =====
-const groomSvc=()=>C.sv.filter(x=>(x.category||"")===GROOM).sort((a,b)=>(+a.price||0)-(+b.price||0));
-const groomBullets=d=>String(d||"").split(".").map(s=>s.trim()).filter(Boolean).flatMap(s=>s.split("+").map(t=>t.trim()).filter(Boolean));
-function groomHTML(b){const L=groomSvc();if(!L.length)return "";
-  return `<div class="gr"><div class="gr-h"><div class="gr-t">خط العريس</div><div class="gr-s">قص ودقن وبشرة وفنش لوك<br>والعريس بيتم من أوله لآخره</div></div>`+
-  L.map(x=>{const on=b.s.includes(x.id),bl=groomBullets(x.description);
-    return `<button type="button" class="gr-card${on?" sel":""}" onclick="tgS(${x.id})" aria-pressed="${on?"true":"false"}"><div class="gr-top"><div class="gr-name">${esc(x.name)}</div><div class="gr-price">${fm(x.price)}</div></div>`+
-      (x.duration_min?`<div class="gr-dur">~${x.duration_min} دقيقة</div>`:"")+
-      (bl.length?`<ul class="gr-b">${bl.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:"")+`</button>`}).join("")+
-  `<div class="gr-foot">الأسعار داخل المحل${+C.cfg.outside_fee>0?` · خارج المحل + ${fm(+C.cfg.outside_fee)}`:""}</div></div>`}
-
-const contact=()=>`<div class="foot m">${C.cfg.phone?`للاستفسار: <a href="tel:${esc(C.cfg.phone)}">${esc(C.cfg.phone)}</a>`:""}${C.cfg.address?`<div>${esc(C.cfg.address)}</div>`:""}<div style="margin-top:8px"><a href="/">تطبيق الصالون (النقاط والعروض)</a></div></div>`;
-
-async function init(){
-  try{const{data:bz}=await sb.rpc("business_day_state");if(bz)C.biz=bz}catch(e){}
-  const{data}=await sb.from("app_settings").select("*");(data||[]).forEach(r=>C.cfg[r.key]=r.value);
-  document.title="احجز دورك - "+C.cfg.salon_name;$("bn").textContent=C.cfg.salon_name;
-  if(KIOSK){store.del("salon_book_last");store.del("salon_book_info")}
-  const i=KIOSK?null:store.get("salon_book_info");if(i){C.f.n=i.n||"";C.f.p=i.p||""}
-  try{const q=new URLSearchParams(location.search),tid=q.get("t"),tp=(q.get("p")||"").replace(/\D/g,"");
-    if(tid&&/^\d+$/.test(tid)&&tp){store.set("salon_book_last",{id:+tid,p:tp});history.replaceState(null,"",location.pathname)}}catch(e){}
-  if(store.get("salon_book_last"))return showTicket();
-// مستقلة عن app.js: بتستخدم Supabase بدون جلسة (anon) فمبتأثرش على دخول الموظفين أو العملاء في المتصفح ده.
-const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
-const $=i=>document.getElementById(i),put=h=>$("app").innerHTML=h;
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const C={cfg:{salon_name:"صالون أبو يوسف",phone:"",address:"",currency:"ج.م",days_ahead:5,weekly_off:5,booking_open:true},sv:[],b:{s:[],day:0,period:null,barber:undefined},f:{n:"",p:""}};
-const fm=n=>Math.round(n).toLocaleString("ar-EG")+" "+C.cfg.currency;
-const toast=t=>{const e=document.createElement("div");e.className="toast";e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2600)};
-const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
-// وضع التابلت (/book?kiosk=1): التابلت مشترك بين زبائن كتير، فمبنحفظش بيانات زبون ولا تذكرته للزبون اللي بعده، وبيرجع لنموذج جديد بعد الحجز
-const KIOSK=(()=>{try{if(/[?&]kiosk=1/.test(location.search))store.set("salon_kiosk",1);return !!store.get("salon_kiosk")}catch(e){return false}})();
-function kioskReset(){clearInterval(C.poll);clearTimeout(C.kt);store.del("salon_book_last");store.del("salon_book_info");C.f.n="";C.f.p="";start()}
-const dig=s=>String(s||"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\D/g,"");
-const PERIODS=[["morning","الصبح","6ص–12ظ",12],["afternoon","العصر","12–5م",17],["evening","المساء","5م–12",24],["night","بعد منتصف الليل","12–6ص",6]];
-const PLB={morning:"الصبح",afternoon:"العصر",evening:"المساء",night:"بعد منتصف الليل"};
-const ST={upcoming:"قادم",checked_in:"وصل",in_service:"على الكرسي",done:"خلص",cancelled:"ملغي"};
-const GROOM="خط العريس";
-const aheadN=()=>{const n=Math.max(+C.cfg.days_ahead||5,1);return C.b.s.some(id=>{const x=C.sv.find(y=>y.id==id);return x&&(x.category||"")===GROOM})?n:Math.min(n,1)};
-const bkDays=()=>[...Array(aheadN())].map((_,i)=>{const d=C.biz&&C.biz.open&&C.biz.day?new Date(C.biz.day+"T12:00:00"):new Date();d.setDate(d.getDate()+i);return{i,iso:d.toLocaleDateString("en-CA"),off:d.getDay()==C.cfg.weekly_off,l:i?d.toLocaleDateString("ar-EG",{weekday:"short",day:"numeric",month:"numeric"}):"اليوم"}});
 // ===== كروت الباقات: كارت واحد للعريس وللباقات، والبيانات كلها من الجداول =====
 function pkgCard(o){
   const li=x=>x.lbl?`<li class="lbl">${esc(ar(x.lbl))}</li>`:`<li${(x.t||"").length>22?' class="w"':''}>${esc(x.t)}</li>`;
