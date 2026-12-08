@@ -30,9 +30,10 @@ function pkgCard(o){
 const ar=s=>String(s??"").replace(/[0-9]/g,d=>"٠١٢٣٤٥٦٧٨٩"[+d]);
 // الوصف المخزّن بيتقري جمل وجملة فيها «:» بتبقى عنوان، والباقي بنود على «+» — من غير أي كلام من عندنا
 function pkgBullets(d){const out=[];
-  String(d||"").split(".").map(x=>x.trim()).filter(Boolean).forEach(sn=>{
+  String(d||"").split(/[\n.•]+|\.\s+/).map(x=>x.trim()).filter(Boolean).forEach(sn=>{
     const i=sn.indexOf(":");
     if(i>0){out.push({lbl:sn.slice(0,i).trim()});sn=sn.slice(i+1)}
+    else if(!sn.includes("+")&&sn.length<=20){out.push({lbl:sn});return}   // سطر قصير لوحده = عنوان مرحلة
     sn.split("+").map(x=>x.trim()).filter(Boolean).forEach(t=>out.push({t}))});
   return out}
 
