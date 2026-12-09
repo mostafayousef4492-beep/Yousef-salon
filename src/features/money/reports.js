@@ -1,6 +1,6 @@
 /* features/money/reports.js — التقارير */
 
-const RSEC=[["sum","الملخص"],["daily","يوم بيوم"],["sales","المبيعات"],["staff","الموظفين"],["cust","العملاء"],["queue","الدور والتقييم"],["stock","المخزون"],["exp","المصروفات"],["due","مستحق الحلاقين"]];
+const RSEC=[["sum","الملخص"],["daily","يوم بيوم"],["sales","المبيعات"],["disc","الخصومات"],["staff","الموظفين"],["cust","العملاء"],["queue","الدور والتقييم"],["stock","المخزون"],["exp","المصروفات"],["due","مستحق الحلاقين"]];
 
 function rangeR(k){const a=new Date();a.setHours(0,0,0,0);const b=new Date(a);b.setDate(b.getDate()+1);const t=new Date();
 if(k=="yesterday"){a.setDate(a.getDate()-1);b.setDate(b.getDate()-1)}else if(k=="week")a.setDate(a.getDate()-6);else if(k=="month")a.setDate(1);
@@ -23,13 +23,14 @@ if(s=="sum")h+=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
 <h2>المبيعات يوم بيوم (اضغط على اليوم)</h2>${bars(d.by_day,x=>x.d,x=>x.t,(x,i)=>"rpDay("+i+")")}`;
 if(s=="daily")h+=`<div id="rpd"><p class="m">بنحمّل...</p></div>`;
 if(s=="due")h+=`<div id="rpu"><p class="m">بنحمّل...</p></div>`;
+if(s=="disc")h+=`<div id="rdsc"><p class="m">بنحمّل...</p></div>`;
 if(s=="sales")h+=`<h2>طرق الدفع</h2>${tbl(["الطريقة","الفواتير","الإجمالي"],d.by_pay.map(x=>[`<a href="#" style="color:var(--gold2)" onclick="rp('${esc(x.m)}');return false">${{cash:"كاش",card:"كارت",wallet:"محفظة"}[x.m]||esc(x.m)}</a>`,x.n,fm(x.t)]))}<h2>الخدمات</h2>${tbl(["الخدمة","العدد","الإيراد"],d.services.map((x,i)=>[ra(`rpItem('sv',${i})`,esc(x.n)),x.q,fm(x.t)]))}<h2>المنتجات</h2>${tbl(["المنتج","العدد","الإيراد","الربح"],d.products.map((x,i)=>[ra(`rpItem('pr',${i})`,esc(x.n)),x.q,fm(x.t),fm(x.p)]))}<h2>ساعات الذروة</h2>${bars(d.by_hour,x=>x.h+":00",x=>x.t,(x,i)=>"rpHour("+i+")")}`;
 if(s=="staff")h+=`<h2>أداء الحلاقين</h2>${tbl(["الحلاق","الزباين","المبيعات","العمولة","التقييم"],d.barbers.map((x,i)=>[ra(`rpBar(${i})`,esc(x.n)),x.cuts,fm(x.sales),fm(x.comm),x.rating?"★ "+x.rating:"—"]))}${(d.assistants||[]).length?`<h2>المساعدين</h2>${tbl(["المساعد","خدمات","قيمتها","حصة المحل","راتب الفترة"],d.assistants.map((x,i)=>[ra(`rpAsst(${i})`,esc(x.n)),x.svc,fm(x.val),fm(x.cut),fm(x.sal)]))}`:""}<h2>الحضور</h2>${tbl(["الموظف","أيام","ساعات","تأخير (د)"],d.attendance.map((x,i)=>[ra(`rpAtt(${i})`,esc(x.n)),x.days,x.hrs,x.late]))}<h2>حركات الموظفين</h2><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${kc("مكافآت",fm(T.bonuses),"var(--ok)","rp('bonus')")}${kc("سحب",fm(T.advances),"var(--red)","rp('advance')")}${kc("خصومات",fm(T.deductions),"var(--red)","rp('deduction')")}</div>`;
 if(s=="cust")h+=`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${kc("كل العملاء",num(d.customers.total),"","rp('cu_all')")}${kc("جدد",num(d.customers.new),"","rp('cu_new')")}${kc("نشطين",num(d.customers.active),"","rp('cu_act')")}</div><h2>أعلى العملاء إنفاقًا</h2>${tbl(["العميل","الموبايل","الزيارات","الإنفاق"],d.customers.top.map((x,i)=>[ra(`rpCu(${i})`,esc(x.n)),esc(x.ph||""),x.v,fm(x.t)]))}<h2>الولاء</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${kc("نقاط ممنوحة",num(d.loyalty.issued),"","rp('ly_in')")}${kc("نقاط مستبدلة",num(d.loyalty.redeemed),"","rp('ly_out')")}${kc("كوبونات مفعّلة",num(d.loyalty.active),"","rp('cp_a')")}${kc("كوبونات اتستخدمت",num(d.loyalty.used),"","rp('cp_u')")}</div>`;
 if(s=="queue"){const tot=d.tickets.reduce((a,x)=>a+x.n,0),can2=(d.tickets.find(x=>x.s=="cancelled")||{n:0}).n;h+=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${kc("إجمالي الحجوزات",num(tot),"","rp('ap_all')")}${kc("نسبة الإلغاء",(tot?Math.round(can2/tot*100):0)+"%","","rp('ap_can')")}</div><h2>حالات الحجز</h2>${tbl(["الحالة","العدد"],d.tickets.map((x,i)=>[ra(`rpTk(${i})`,ST[x.s]||x.s),x.n]))}<h2>الفترات</h2>${tbl(["الفترة","الحجوزات"],d.periods.map((x,i)=>[ra(`rpPer(${i})`,PLB[x.p]||x.p),x.n]))}<h2>التقييمات (${d.ratings.n})</h2><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${kc("الحلاق",d.ratings.barber?"★ "+d.ratings.barber:"—","","rp('rev')")}${kc("الخدمة",d.ratings.service?"★ "+d.ratings.service:"—","","rp('rev')")}${kc("المكان",d.ratings.place?"★ "+d.ratings.place:"—","","rp('rev')")}</div>`}
 if(s=="stock")h+=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${kc("قيمة المخزون (تكلفة)",fm(d.stock.cost_value),"","rp('stock')")}${kc("قيمة المخزون (بيع)",fm(d.stock.retail_value),"","rp('stock')")}</div><h2>نواقص المخزون</h2>${tbl(["المنتج","الكمية","الحد الأدنى"],d.stock.low.map((x,i)=>[ra(`rpLow(${i})`,esc(x.n)),x.q,x.min]))}`;
 if(s=="exp")h+=`<h2>إضافة مصروف</h2><div class="box"><select id="xc">${(C.xcats&&C.xcats.length?C.xcats:["إيجار","كهرباء ومياه","صيانة","تسويق","أخرى"]).map(c=>`<option>${c}</option>`).join("")}</select><select id="xp">${paySrc("drawer")}</select><input id="xa" type="number" inputmode="decimal" placeholder="المبلغ"><input id="xn" placeholder="ملاحظة (اختياري)"><input id="xd" type="date" value="${bizToday()}"><label class="m" style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="xpv" style="width:auto"> المصروف ده من فلوس أيام فاتت (من الدرج، ميظهرش في حركة النهارده)</label>${isAdm(me)?`<button class="btn" onclick="addExp()">حفظ المصروف</button>`:""}</div><h2>حسب البند</h2>${tbl(["البند","الإجمالي"],d.expenses.map((x,i)=>[ra(`rpExpCat(${i})`,esc(x.c)),fm(x.t)]))}<h2>المصروفات</h2>`+(C.rx.length?C.rx.map(x=>`<div class="row"><div><b>${esc(x.category)}</b> · ${fm(x.amount)}<div class="m">${x.spent_on} ${esc(x.note||"")}${x.purchase_id?" · من فاتورة شراء":""}${x.paid_from=="other"?" · من برا الدرج":""}</div></div>${me.role=="owner"&&!x.purchase_id?`<button class="btn s" onclick="editDate('expense',${x.id},'${x.spent_on}')">تعديل التاريخ</button> <button class="btn s" onclick="entryMove('expense',${x.id},()=>repLoad())">نقل ليوم</button> <button class="btn s g" onclick="delExp(${x.id})">حذف</button>`:""}</div>`).join(""):`<p class="m">مفيش مصروفات.</p>`);
-h+=`<div class="chips" style="margin-top:16px"><button class="btn g s" onclick="exportXlsx()">⬇ تصدير Excel</button>${me.role=="owner"?`<button class="btn s" onclick="exportTemplate()">📊 ملف الإكسيل الجاهز</button>`:""}<button class="btn g s" onclick="exportCsv()">⬇ الفواتير (CSV)</button><button class="btn g s" onclick="print()">🖨 طباعة</button></div>`;put(h);if(C.rs=="full")fullLoad();if(C.rs=="sum")rplLoad(0);if(C.rs=="daily")rpdLoad();if(C.rs=="due")rpuLoad()}
+h+=`<div class="chips" style="margin-top:16px"><button class="btn g s" onclick="exportXlsx()">⬇ تصدير Excel</button>${me.role=="owner"?`<button class="btn s" onclick="exportTemplate()">📊 ملف الإكسيل الجاهز</button>`:""}<button class="btn g s" onclick="exportCsv()">⬇ الفواتير (CSV)</button><button class="btn g s" onclick="print()">🖨 طباعة</button></div>`;put(h);if(C.rs=="full")fullLoad();if(C.rs=="sum")rplLoad(0);if(C.rs=="daily")rpdLoad();if(C.rs=="due")rpuLoad();if(C.rs=="disc")discLoad()}
 
 async function addExp(){const a=+$("xa").value;if(!(a>0))return toast("اكتب المبلغ");const{error}=await sb.from("expenses").insert({category:$("xc").value,amount:a,note:$("xn").value,spent_on:$("xd").value,paid_from:$("xp")?$("xp").value:"drawer",...($("xpv")&&$("xpv").checked&&(!$("xp")||$("xp").value=="drawer")?{prev_day:true}:{})});error?toast(/prev_day/.test(error.message)?"شغّل patch_expense_prev.sql في Supabase الأول":error.message):(toast("تم ✓"),repLoad())}
 
@@ -280,3 +281,29 @@ async function rpuLoad(){const box=$("rpu");if(!box||!C.rr)return;const[a,b]=C.r
   const days={};L.forEach(x=>(days[x.day]=days[x.day]||[]).push(x));
   box.innerHTML=`<div class="m" style="margin:6px 0">المستحق = العمولة + المكافآت${hasSal?" + الراتب":""} − السحب − الخصومات، لكل يوم عمل.</div><h2>إجمالي الفترة لكل حلاق</h2>${tbl(hd,tot.map(row).concat([[`<b>الإجمالي</b>`,n(sum(tot,"commission")),n(sum(tot,"bonuses"))].concat(hasSal?[n(sum(tot,"salary"))]:[],[n(-sum(tot,"advances")),n(-sum(tot,"deductions")),`<b>${n(sum(tot,"net"))}</b>`])]))}`
   +Object.keys(days).sort().reverse().map(d=>{const r=days[d];return `<h2>${esc(d)}</h2>`+tbl(hd,r.map(row).concat([[`<b>إجمالي اليوم</b>`,n(sum(r,"commission")),n(sum(r,"bonuses"))].concat(hasSal?[n(sum(r,"salary"))]:[],[n(-sum(r,"advances")),n(-sum(r,"deductions")),`<b>${n(sum(r,"net"))}</b>`])]))}).join("")}
+
+// تقرير الخصومات: السبب ومين عمله والنسبة والمبلغ والكرسي والوقت — من discount_requests
+const DST={pending:"في انتظار الموافقة",approved:"موافق عليه",rejected:"مرفوض",used:"اتستخدم"};
+async function discLoad(){const box=$("rdsc");if(!box||!C.rr)return;const[a,b]=C.rr;let rows=[];
+  for(let from=0;from<5000;from+=1000){const{data,error}=await sb.from("discount_requests").select("id,chair,pct,subtotal,reason,status,created_at,requested_by,decided_by").gte("created_at",a.toISOString()).lt("created_at",b.toISOString()).order("created_at",{ascending:false}).range(from,from+999);
+    if(error){box.innerHTML=`<p class="m">${esc(error.message)}</p>`;return}rows.push(...(data||[]));if((data||[]).length<1000)break}
+  if(!$("rdsc"))return;
+  const ids=[...new Set(rows.flatMap(r=>[r.requested_by,r.decided_by]).filter(Boolean))],nm={};
+  if(ids.length){const{data:ps}=await sb.from("profiles").select("id,full_name").in("id",ids);(ps||[]).forEach(p=>nm[p.id]=p.full_name)}
+  const bk=await bizKeyer();if(!$("rdsc"))return;
+  if(!rows.length){box.innerHTML=`<p class="m">مفيش خصومات مسجّلة في الفترة دي.</p>`;return}
+  const amt=r=>(+r.subtotal||0)*(+r.pct||0)/100,D={};
+  rows.forEach(r=>{const k=bk(r.created_at);(D[k]=D[k]||[]).push(r)});
+  const G=rows.reduce((t,r)=>t+amt(r),0),MX=Math.max(...rows.map(r=>+r.pct||0));
+  const HD=["الوقت","مين عمل الخصم","النسبة","المبلغ","الكرسي","السبب","الحالة"];
+  const dayHtml=Object.keys(D).sort().reverse().map(function(k){
+    const L=D[k],t=L.reduce(function(x,r){return x+amt(r)},0);
+    const rws=L.map(function(r){
+      const tm=new Date(r.created_at).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"});
+      return [tm,esc(nm[r.requested_by]||"—"),(+r.pct)+"%",fm(amt(r)),r.chair==null?"—":num(r.chair),esc(r.reason||"—"),'<span class="tag">'+(DST[r.status]||r.status)+'</span>'];
+    });
+    return "<h2>"+esc(k)+' <span class="m">· '+L.length+" خصم · "+fm(t)+"</span></h2>"+tbl(HD,rws);
+  }).join("");
+  box.innerHTML='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">'+kc("عدد الخصومات",num(rows.length),"")+kc("إجمالي مبلغ الخصم",fm(G),"var(--red)")+kc("أكبر نسبة",(MX||0)+"%","")+"</div>"+dayHtml+
+    '<p class="m" style="margin-top:8px">المبلغ محسوب من إجمالي الفاتورة وقت طلب الخصم × النسبة. الخصومات اللي الكاشير بيعملها في حدوده من غير طلب مش متسجّلة هنا بسببها.</p>';
+}
