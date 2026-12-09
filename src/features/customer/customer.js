@@ -35,6 +35,19 @@ TAB.other=function(b){const t=b.tb||"n",vis=new Set();
     if(t=="n")(C.sv||[]).forEach(x=>{if((x.category||"")!==GROOM)vis.add(x.id)})}
   const n=(b.s||[]).filter(i=>!vis.has(i)).length;
   return n?`<div class="m" style="margin:2px 0 8px">فيه ${num(n)} مختار من تبويب تاني — بيتحسب في الإجمالي برضه.</div>`:""};
+// قائمة الخدمات في تبويب عميل عادي: صفوف كبيرة بدل الشيبس الصغيرة (نفس الاختيار بالظبط)
+TAB.svcList=function(SV,b){const sel=b.s||[],out=[],seen={};let lastC=null;
+  const rk=c=>{const i=SG.secOrder.indexOf(c);return i<0?99:i};
+  const cats=[...new Set(SV.map(x=>x.category||""))];
+  const L=cats.length>1?SV.map((x,i)=>[x,i]).sort((a,b2)=>rk(a[0].category)-rk(b2[0].category)||String(a[0].category||"").localeCompare(String(b2[0].category||""),"ar")||a[1]-b2[1]).map(a=>a[0]):SV;
+  const row=x=>{const on=sel.includes(x.id);return `<button type="button" class="svl-row${on?" sel":""}" onclick="tgS(${x.id})" aria-pressed="${on?"true":"false"}"><span class="svl-n">${esc(SG.label(x))}</span><span class="svl-p">${num(x.price)}<i>${esc(C.cfg.currency)}</i><span class="svl-t">✓</span></span></button>`};
+  L.forEach(x=>{const g=x.group_name;
+    if(cats.length>1&&x.category&&x.category!==lastC&&!(g&&seen[g])){lastC=x.category;out.push(`<div class="svl-sec"><span class="svl-ico">${SG.secIcon[x.category]||""}</span>${esc(x.category)}</div>`)}
+    if(!g){out.push(row(x));return}
+    if(seen[g])return;seen[g]=1;
+    const opts=L.filter(y=>y.group_name==g),pick=opts.some(y=>sel.includes(y.id));
+    out.push(`<div class="svl-grp${pick?" on":""}"><div class="svl-gh"><b>${esc(g)}</b><span>اختار واحد</span></div>${opts.map(row).join("")}</div>`)});
+  return `<div class="svl">${out.join("")}</div>`};
 TAB.body=function(b,fm){const t=b.tb||"n";
   if(t=="g")return TAB.groom(b,fm);
   const L=TAB_bundles(t);
@@ -42,7 +55,7 @@ TAB.body=function(b,fm){const t=b.tb||"n";
     return bn||`<div class="box"><b>مفيش باقات في تبويب VIP دلوقتي</b><div class="m">الباقات اللي من ${fm(TAB_TH())} وفوق بتظهر هنا. الباقي في تبويب «عميل عادي».</div><button class="btn g s" style="margin-top:8px" onclick="C.b.tb='n';drawBk()">شوف باقات عميل عادي</button></div>`}
   // عميل عادي: كل خدمة لوحدها + الباقات لحد العتبة
   const sv=(C.sv||[]).filter(x=>(x.category||"")!==GROOM),bn=L.length?BN.html(b,"tgB",fm,L):"";
-  const svc=sv.length?`<h2>الخدمات <span class="m" style="color:${b.s.length?"var(--mute)":"var(--red)"}">${b.s.length?"✓ اخترت "+b.s.length:"(لازم تختار خدمة واحدة على الأقل)"}</span></h2>${SG.render(sv,b.s,(x,s,sh)=>`<button class="chip ${s?"sel":""}" onclick="tgS(${x.id})">${BN.star(b,x.id)}${esc(sh?SG.label(x):x.name)} · ${x.price}</button>`)}`:"";
+  const svc=sv.length?`<h2>الخدمات <span class="m" style="color:${b.s.length?"var(--mute)":"var(--red)"}">${b.s.length?"✓ اخترت "+b.s.length:"(لازم تختار خدمة واحدة على الأقل)"}</span></h2>${TAB.svcList(sv,b)}`:"";
   if(!bn&&!svc)return `<div class="box"><b>مفيش خدمات متاحة للحجز دلوقتي</b><div class="m">جرّب تاني بعد شوية${C.cfg.phone?` أو كلّمنا على ${esc(C.cfg.phone)}`:""}.</div></div>`;
   return bn+svc};
 // تبويب عريس: كروت باقات خط العريس بس (نفس كارت خط العريس اللي في صفحة الحجز)
