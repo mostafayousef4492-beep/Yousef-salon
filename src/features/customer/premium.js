@@ -68,3 +68,24 @@ svcClose();okFlash("وصلت رسالتك 🙏",a?"اتبعتت من غير اس
 
 // كارت متابعة السوشيال في الرئيسية (بيتعرّف في customer.js)
 (()=>{const q=V.hm;if(!q)return;V.hm=async()=>{await q();socFill()}})();
+
+/* features/customer/vip-perk.js — مكافأة VIP الشهرية: خدمة مجانية بعد عدد زيارات في الشهر */
+const vpk0=V.loy;
+V.loy=async()=>{await vpk0();if(tab!="loy")return;
+let d=null;try{const r=await sb.rpc("vip_perk_state");if(r.error||!r.data)return;d=r.data}catch(e){return}
+if(!d.rewards||!d.rewards.length)return;const el=$("app");if(!el||tab!="loy")return;
+const ids=d.rewards.map(x=>x&&x.id!=null?x.id:x).filter(x=>x!=null),names={};
+d.rewards.forEach(x=>{if(x&&x.id!=null&&x.name)names[x.id]=x.name});
+const miss=ids.filter(id=>!names[id]);
+if(miss.length){try{const{data:rw}=await sb.from("loyalty_rewards").select("id,name").in("id",miss);(rw||[]).forEach(x=>names[x.id]=x.name)}catch(e){}}
+const list=ids.map(id=>({id,name:names[id]})).filter(x=>x.name);if(!list.length)return;
+const th=+d.threshold||0,vs=+d.visits||0;let body;
+if(d.used){body=`<p class="m">استلمت مكافأة الشهر ده ✓ هتتفتح تاني أول الشهر الجاي.</p>`}
+else if(vs<th){const left=Math.max(th-vs,0),pct=th>0?Math.min(100,Math.round(vs/th*100)):0;
+body=`<div class="vip-bar" style="margin:8px 0"><i style="width:${pct}%"></i></div><p class="m">${vs?"عندك "+num(vs)+" زيارة الشهر ده. ":""}فاضل ${num(left)} ${left==1?"زيارة":"زيارات"} تفتح مكافأتك.</p>`}
+else{body=`<p class="m">مبروك! مكافأتك مفتوحة الشهر ده، وبتختار مرة واحدة بس:</p>`+list.map(x=>`<button class="btn" style="width:100%;margin-top:8px" onclick="vpkClaim(${x.id})">${esc(x.name)}</button>`).join("")}
+el.insertAdjacentHTML("beforeend",`<h2>مكافأة VIP الشهرية</h2><div class="box"><div class="m">خدمة مجانية بعد ${num(th)} زيارات في الشهر، والعميل يختارها.</div>${body}</div>`)};
+
+async function vpkClaim(id){if(!await askConfirm("تستلم المكافأة دي الشهر ده؟ الاختيار مش بيتغير بعد كده."))return;
+const{error}=await sb.rpc("claim_vip_perk",{p_reward:id});if(error)return toast(error.message);
+toast("تم! مكافأتك بقت في كوبوناتك، قدّم الكود للكاشير");V.loy()}
