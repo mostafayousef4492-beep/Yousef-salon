@@ -167,6 +167,17 @@ async function changeB(){const L=store.get("salon_book_last");if(!L)return;
 async function doChangeB(id){const L=store.get("salon_book_last");if(!L||C.busy)return;C.busy=true;
   const{error}=await sb.rpc("public_change_barber",{p_id:L.id,p_phone:L.p,p_barber:id});C.busy=false;
   if(error)return toast(isNetErr(error)?"التغيير لم يتأكد — النت واقف":error.message);toast("تم تغيير الحلاق ✓");showTicket()}
+// تأكيد جوه الصفحة: صفحة الحجز مش بتحمّل ملف النوافذ الموحّد (dialogs.js) فبنعملها هنا
+function askConfirm(msg){return new Promise(function(res){
+  const w=document.createElement("div");
+  w.style.cssText="position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px";
+  w.innerHTML=`<div style="background:var(--card,#fff);color:var(--fg,#111);border-radius:16px;padding:18px;max-width:340px;width:100%;box-shadow:0 10px 40px #0003"><p style="margin:0 0 14px;font-weight:700;font-size:16px">${esc(msg)}</p><div style="display:flex;gap:8px"><button type="button" class="btn" style="flex:1" data-ok>تأكيد</button><button type="button" class="btn g" style="flex:1" data-no>رجوع</button></div></div>`;
+  document.body.appendChild(w);
+  const done=function(v){w.remove();res(v)};
+  w.querySelector("[data-ok]").onclick=function(){done(true)};
+  w.querySelector("[data-no]").onclick=function(){done(null)};
+  w.onclick=function(e){if(e.target===w)done(null)};
+})}
 async function cancelT(){if(!await askConfirm("تلغي الحجز؟"))return;const L=store.get("salon_book_last");if(!L)return;const{error}=await sb.rpc("public_cancel",{p_id:L.id,p_phone:L.p});
   if(error)return toast(error.message);clearInterval(C.poll);store.del("salon_book_last");toast("اتلغى الحجز");start()}
 if(KIOSK){let it;const bump=()=>{clearTimeout(it);it=setTimeout(()=>{if(!store.get("salon_book_last"))kioskReset()},180000)};["touchstart","click","input"].forEach(e=>addEventListener(e,bump,{passive:true}));bump()}
