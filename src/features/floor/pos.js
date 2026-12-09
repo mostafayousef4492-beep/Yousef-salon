@@ -224,17 +224,18 @@ function posCopyHandle(){const h=(C.P||{}).handle||"";if(!h)return toast("مفي
 function posCollectUse(){const P=C.P;if(!P)return;P.pay="wallet";P.ch="instapay";drawPos()}
 // ===== كود الدفع =====
 // إنستاباي: كود كل مستخدم فيه عنوانه (IPA) بس — العميل بيصوّره، تطبيق إنستا باي بيفتح صفحة التحويل بالعنوان جاهز، والعميل بيكتب المبلغ ويأكد بالـ PIN بتاعه.
-// فودافون كاش: الكود عند التجار بس (شبكة ميزة) — مفيش كود استقبال على حساب شخصي، فبنعرض الرقم والمبلغ.
+// فودافون كاش: مفيش كود استقبال على حساب شخصي، فبنعرض كود فيه الرقم نص عادي — العميل يمسحه ياخد الرقم ويكتبه في التطبيق — ومعاه المبلغ.
 function posQrInfo(P){const ipa=P.ch=="instapay"?String(C.cfg.instapay_address||"").trim():"",vc=P.ch=="vodafone_cash"?String(C.cfg.vodafone_cash_number||"").trim():"";return{ipa,vc,val:ipa||vc}}
 function posQr(P){if(P.pay!="wallet"||!P.ch||P.ch=="other_wallet")return"";const q=posQrInfo(P);if(!q.val)return"";
   const nm=q.ipa?"إنستا باي":"فودافون كاش";
   return `<div style="text-align:center;border-top:1px dashed var(--line);margin-top:8px;padding-top:10px">
    <div class="m">${nm} · المطلوب من العميل بالظبط</div>
    <div style="font:800 42px/1.4 system-ui,sans-serif;color:var(--ink);margin:2px 0 8px;letter-spacing:1px">${fm(P.req)}</div>
-   ${q.ipa?`<div id="pos_qr" style="display:inline-block;background:#fff;padding:10px;border-radius:14px;margin:6px 0;line-height:0"></div>`:""}
+   <div id="pos_qr" style="display:inline-block;background:#fff;padding:10px;border-radius:14px;margin:6px 0;line-height:0"></div>
+   ${q.vc?`<div class="m" style="margin-top:0">امسح الكود بالموبايل تطلعلك الرقم جاهز</div>`:""}
    <div style="direction:ltr;font:700 20px/1.4 system-ui,sans-serif;letter-spacing:.5px">${esc(q.val)}</div>
    <div class="chips" style="justify-content:center;margin-top:8px"><button class="btn s g" onclick="epCopy()">نسخ ${q.ipa?"العنوان":"الرقم"}</button><button class="btn s g" onclick="posAmtCopy()">نسخ المبلغ</button></div>
-   <div class="m" style="margin-top:8px">${q.ipa?"العميل يصوّر الكود بكاميرا الموبايل، تطبيق إنستا باي بيفتح على صفحة التحويل والعنوان جاهز، يكتب المبلغ ويأكد بالـ PIN بتاعه. لو الكود مش فتح المحفظة عنده، يكتب العنوان اللي فوق في خانة العنوان اللحظي (IPA) في التطبيق.":"فودافون كاش مفيهاش كود للاستقبال على حساب شخصي، الكود عند التجار بس. العميل يحوّل على الرقم ده من تطبيق أنا فودافون أو *9#."}</div>
+   <div class="m" style="margin-top:8px">${q.ipa?`العميل يصوّر الكود بكاميرا الموبايل، تطبيق إنستا باي بيفتح على صفحة التحويل والعنوان جاهز، يكتب المبلغ ويؤكد بالـ PIN بتاعه. لو الكود مش فتح المحفظة عنده، يكتب العنوان اللي فوق في خانة العنوان اللحظي (IPA) في التطبيق.`:`الكود اللي فوق فيه رقم المحفظة بس، مفيش تحويل مباشر منه. العميل يصوّره بكاميرا الموبايل فيطلعله الرقم، يكتبه في تطبيق أنا فودافون أو يطلب *9# ويحوّل المبلغ. فودافون كاش مفيهاش كود استقبال على حساب شخصي، الكود عند التجار بس.`}</div>
   </div>`}
 
 function posQrDraw(){const el=document.getElementById("pos_qr");if(!el||!C.P)return;const q=posQrInfo(C.P);if(!q.val)return;
