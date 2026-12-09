@@ -2,7 +2,7 @@
 
 // ===== الخصومات: حدود حسب الدور + طلب موافقة (السيرفر هو اللي بيفرض، ده بس واجهة) =====
 
-const discLim=()=>{const g=+C.cfg.disc_global_max_pct||20;return me.role=="owner"?g:Math.min(g,can("approve_discount")?+C.cfg.disc_manager_max_pct||30:+C.cfg.disc_cashier_max_pct||10)};
+const discLim=()=>{const g=+C.cfg.disc_global_max_pct||20;return me.role=="owner"?g:Math.min(g,(me.perms&&me.perms.approve_discount===true)?+C.cfg.disc_manager_max_pct||30:+C.cfg.disc_cashier_max_pct||10)};
 
 const discOpts=()=>{const g=+C.cfg.disc_global_max_pct||20;return String(C.cfg.disc_options||"0,5,10,20").split(",").map(Number).filter(n=>n>=0&&n<=g)};
 
