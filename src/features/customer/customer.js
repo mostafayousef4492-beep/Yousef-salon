@@ -46,10 +46,24 @@ TAB.body=function(b,fm){const t=b.tb||"n";
   if(!bn&&!svc)return `<div class="box"><b>مفيش خدمات متاحة للحجز دلوقتي</b><div class="m">جرّب تاني بعد شوية${C.cfg.phone?` أو كلّمنا على ${esc(C.cfg.phone)}`:""}.</div></div>`;
   return bn+svc};
 // تبويب عريس: كروت باقات خط العريس بس (نفس كارت خط العريس اللي في صفحة الحجز)
+// عدد الزيارات: من الوصف لو مكتوب فيه، وإلا عدد المراحل اللي بينها • — مفيش رقم من عندنا
+TAB_visits=function(d){const s=String(d||"");
+  if(/زيارة\s*واحدة|زياره\s*واحده/.test(s))return 1;
+  if(/زيارتين|زيارتان/.test(s))return 2;
+  const w=s.match(/(تلات|ثلاث|ثلاثة|أربع|اربع|أربعة)\s*زيارات/);
+  if(w)return /تلات|ثلاث/.test(w[0])?3:4;
+  const n=s.match(/([٠-٩0-9]+)\s*زيارات/);
+  if(n)return +String(n[1]).replace(/[٠-٩]/g,c=>"٠١٢٣٤٥٦٧٨٩".indexOf(c));
+  const st=s.split("•").map(x=>x.trim()).filter(Boolean);
+  return st.length>1?st.length:1};
+// سطر المدة: الزيارة والمدة، والمدة بتتقال «للزيارة» لو الباقة أكتر من زيارة
+TAB.meta=function(x){const v=TAB_visits(x.description),d=+x.duration_min||0;if(!d)return"";
+  const lbl=v==1?"زيارة واحدة":v==2?"زيارتين":TAB_ar(v)+" زيارات";
+  return lbl+" · "+TAB_ar(d)+" دقيقة"+(v>1?" للزيارة":"")};
 TAB.groom=function(b,fm){const L=TAB_groomSvc();
   if(!L.length)return `<div class="box"><b>قسم خط العريس مش متاح للحجز دلوقتي</b><div class="m">${C.cfg.phone?`كلّمنا على <a href="tel:${esc(C.cfg.phone)}">${esc(C.cfg.phone)}</a> ونظبطهولك.`:"كلّمنا ونظبطهولك."}</div></div>`;
   return `<div class="gr"><div class="gr-h"><div class="gr-t">خط العريس</div><div class="gr-s">قص ودقن وبشرة وفنش لوك<br>والعريس بيتم من أوله لآخره</div><div class="gr-hr"></div></div><div class="gr-cards">`+
-    L.map(x=>TAB.card({name:x.name,price:Math.round(x.price).toLocaleString("ar-EG"),dur:x.duration_min?TAB_ar(x.duration_min)+" دقيقة":"",
+    L.map(x=>TAB.card({name:x.name,price:Math.round(x.price).toLocaleString("ar-EG"),meta:TAB.meta(x),
       bullets:TAB.bullets(x.description),on:(b.s||[]).includes(x.id),click:`tgS(${x.id})`})).join("")+
     `</div><div class="gr-foot">الأسعار داخل المحل${+C.cfg.outside_fee>0?` · خارج المحل + ${fm(+C.cfg.outside_fee)}`:""}</div></div>`};
 // الوصف المخزّن بيتقري جمل: سطر فيه «:» يبقى عنوان مرحلة، والباقي بنود على «+» — من غير كلام من عندنا
@@ -65,6 +79,7 @@ TAB.card=function(o){const li=x=>x.lbl?`<li class="lbl">${esc(TAB_ar(x.lbl))}</l
     `<div class="gr-hd"><div class="gr-name">${esc(o.name)}</div><div class="gr-pr">`+
       `<div class="gr-price"><span class="gr-tick">✓</span>${o.from?'<span class="gr-from">من</span>':""}${o.price}<i>${esc(C.cfg.currency)}</i></div>`+
       (o.dur?`<div class="gr-dur">${o.dur}</div>`:"")+`</div></div>`+
+    (o.meta?`<div class="gr-meta">${esc(o.meta)}</div>`:"")+
     (o.bullets&&o.bullets.length?`<ul class="gr-b">${o.bullets.map(li).join("")}</ul>`:"")+
     (o.foot?`<div class="gr-foot-r">${o.foot}</div>`:"")+`</button>`};
 
