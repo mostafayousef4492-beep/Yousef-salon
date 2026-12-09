@@ -137,33 +137,37 @@ async function eta(st){const{error}=await sb.rpc("ticket_eta",{p_id:C.qid,p_stat
 
 async function cancelT(){if(!await askConfirm("تلغي الحجز؟"))return;const{error}=await sb.rpc("cancel_my_appt",{p_id:C.qid});error?toast(error.message):go("book")}
 
-// ---- الدفع قبل التقييم: كاش أو فودافون كاش (يدوي: الزبون يحوّل ويكتب رقم العملية، والكاشير يتأكد ويقفل الفاتورة) ----
+// ---- الدفع قبل التقييم: كاش أو فودافون كاش أو إنستا باي (يدوي: الزبون يحوّل ويكتب رقم العملية أو يبعت صورة، والكاشير يتأكد ويقفل الفاتورة) ----
 C.paySkip=C.paySkip||{};
+const PAYCH={vodafone_cash:"فودافون كاش",instapay:"إنستا باي"};
 async function payGate(id){if(C.paySkip[id])return false;let b=null,cl=null;
   try{const r=await sb.rpc("ticket_bill",{p_id:id});b=r.data}catch(e){}
   if(!b||b.paid||!(+b.total>0))return false;
   try{const r=await sb.rpc("my_pay_claim",{p_appt:id});cl=r.data}catch(e){}
   if(cl&&cl.status=="paid")return false;
-  C.PY={id,total:+b.total,cl,vf:!!(C.cfg.vodafone_cash_number),open:cl&&cl.status=="pending"?1:0};drawPay();return true}
-function drawPay(){const Y=C.PY,vf=C.cfg.vodafone_cash_number;let h=`<h1 style="text-align:center">حساب تذكرتك</h1><div class="box" style="text-align:center"><div class="m">المطلوب</div><b style="font-size:30px">${fm(Y.total)}</b></div>`;
-  if(Y.cl&&Y.cl.status=="pending")h+=`<div class="box" style="margin-top:10px"><b>📲 بلّغنا الكاشير بتحويلك</b><div class="m">رقم العملية: <b dir="ltr">${esc(Y.cl.ref)}</b> · ${fm(Y.cl.amount)}<br>الكاشير هيتأكد من وصول الفلوس ويقفل حسابك. مش محتاج تستنى هنا.</div></div>`;
+  C.PY={id,total:+b.total,cl,vf:String(C.cfg.vodafone_cash_number||"").trim(),ip:String(C.cfg.instapay_address||"").trim(),ch:null,open:cl&&cl.status=="pending"?1:0};drawPay();return true}
+const payTarget=ch=>{const Y=C.PY;return ch=="instapay"?Y.ip:Y.vf};
+function drawPay(){const Y=C.PY;let h=`<h1 style="text-align:center">حساب تذكرتك</h1><div class="box" style="text-align:center"><div class="m">المطلوب</div><b style="font-size:30px">${fm(Y.total)}</b></div>`;
+  if(Y.cl&&Y.cl.status=="pending")h+=`<div class="box" style="margin-top:10px"><b>📲 بلّغنا الكاشير بتحويلك</b><div class="m">${PAYCH[Y.cl.channel]||PAYCH.vodafone_cash} · رقم العملية: <b dir="ltr">${esc(Y.cl.ref)}</b> · ${fm(Y.cl.amount)}<br>الكاشير هيتأكد من وصول الفلوس ويقفل حسابك. مش محتاج تستنى هنا.</div></div>`;
   else{if(Y.cl&&Y.cl.status=="rejected")h+=`<div class="box" style="margin-top:10px;border-color:var(--red,#c0392b)"><b>الكاشير ماقدرش يتأكد من التحويل</b><div class="m">راجع رقم العملية أو ادفع كاش للكاشير.</div></div>`;
     h+=`<h2>هتدفع إزاي؟</h2><button class="btn" style="width:100%;margin:6px 0" onclick="payCash()">💵 كاش للكاشير</button>`;
-    if(Y.vf)h+=`<button class="btn g" style="width:100%;margin:6px 0" onclick="C.PY.open=1;drawPay()">📲 فودافون كاش</button>`;
-    if(Y.open&&Y.vf)h+=`<div class="box" style="margin-top:8px"><div class="m">1) حوّل ${fm(Y.total)} على الرقم ده من تطبيق فودافون كاش:</div><div style="text-align:center;margin:8px 0"><b dir="ltr" style="font-size:24px">${esc(vf)}</b> <button class="btn s g" onclick="payCopy()">نسخ</button></div>${Y.man?`<div class="m">2) اكتب رقم العملية اللي في رسالة تأكيد التحويل:</div><input id="py_r" placeholder="رقم العملية" dir="ltr" style="margin:6px 0"><button class="btn" style="width:100%" onclick="paySend()">حوّلت — ابعت للكاشير</button><button class="btn s g" style="width:100%;margin-top:6px" onclick="C.PY.man=0;drawPay()">أو ابعت صورة التحويل</button>`:`<div class="m">2) ارفق صورة (اسكرين) رسالة تأكيد التحويل كاملة:</div>${Y.prev?`<img src="${Y.prev}" alt="صورة التحويل" style="width:96px;height:96px;object-fit:cover;border-radius:12px;display:block;margin:6px 0">`:""}<input type="file" id="py_f" accept="image/*" onchange="payPick(this)" style="margin:6px 0"><button class="btn" style="width:100%" ${Y.img&&!Y.busy?"":"disabled"} onclick="payProof()">${Y.busy?"بنتحقق من الصورة…":"حوّلت — ابعت الصورة للتحقق"}</button><div class="m" style="margin-top:6px">السيستم بيقرا رقم العملية والمبلغ من الصورة وبيتأكد منهم. الصورة بتتبعت لـ Google (Gemini) لقراءتها وبتتحفظ عند الصالون كإثبات للدفع.</div>`}<div class="m" style="margin-top:6px">الفلوس بتتحوّل من موبايلك أنت، والحساب بيتقفل بعد ما الكاشير يتأكد من وصولها.</div></div>`}
+    if(Y.vf)h+=`<button class="btn g" style="width:100%;margin:6px 0" onclick="C.PY.open=1;C.PY.ch='vodafone_cash';drawPay()">📲 فودافون كاش</button>`;
+    if(Y.ip)h+=`<button class="btn g" style="width:100%;margin:6px 0" onclick="C.PY.open=1;C.PY.ch='instapay';drawPay()">🏦 إنستا باي</button>`;
+    const ch=Y.open&&Y.ch?Y.ch:"",tgt=ch?payTarget(ch):"";
+    if(tgt)h+=`<div class="box" style="margin-top:8px"><div class="m">1) حوّل ${fm(Y.total)} على ${ch=="instapay"?"العنوان":"الرقم"} ده من تطبيق ${PAYCH[ch]}:</div><div style="text-align:center;margin:8px 0"><b dir="ltr" style="font-size:${ch=="instapay"?"18px":"24px"}">${esc(tgt)}</b> <button class="btn s g" onclick="payCopy()">نسخ</button></div>${Y.man?`<div class="m">2) اكتب رقم العملية من رسالة التأكيد:</div><input id="py_r" placeholder="رقم العملية" dir="ltr" style="margin:6px 0"><button class="btn" style="width:100%" onclick="paySend()">حوّلت — ابعت للكاشير</button>`:`<div class="m">2) ارفق صورة (اسكرين) رسالة تأكيد التحويل كاملة:</div>${Y.prev?`<img src="${Y.prev}" alt="صورة التحويل" style="width:96px;height:96px;object-fit:cover;border-radius:12px;display:block;margin:6px 0">`:""}<input type="file" id="py_f" accept="image/*" onchange="payPick(this)" style="margin:6px 0"><button class="btn" style="width:100%" ${Y.img&&!Y.busy?"":"disabled"} onclick="payProof()">${Y.busy?"بنتحقق من الصورة…":"حوّلت — ابعت الصورة للتحقق"}</button><div class="m" style="margin-top:6px">السيستم بيقرا رقم العملية والمبلغ من الصورة وبيتأكد منهم. الصورة بتتبعت لـ Google (Gemini) لقراءتها وبتتحفظ عند الصالون كإثبات للدفع.</div>`}<div class="m" style="margin-top:6px">الفلوس بتتحوّل من موبايلك أنت، والحساب بيتقفل بعد ما الكاشير يتأكد من وصولها.</div></div>`}
   h+=`<button class="btn s g" style="width:100%;margin-top:12px" onclick="payNext()">كمّل للتقييم ←</button>`;put(h)}
 function payCash(){toast("ادفع للكاشير كاش 💵");payNext()}
 function payNext(){C.paySkip[C.PY.id]=1;rateView2(C.PY.id)}
-async function payCopy(){const v=String(C.cfg.vodafone_cash_number||"");try{navigator.clipboard.writeText(v).then(async ()=>toast("اتنسخ ✓"))}catch(e){await askInput("انسخ:",v)}}
+async function payCopy(){const v=String(payTarget(C.PY.ch)||"");try{navigator.clipboard.writeText(v).then(async ()=>toast("اتنسخ ✓"))}catch(e){await askInput("انسخ:",v)}}
 // صورة التحويل بتتصغّر لـ 1400 بكسل JPEG على جهاز العميل قبل ما تتبعت
 function payPick(inp){const f=inp.files&&inp.files[0];if(!f)return;if(!/^image\//.test(f.type))return toast("اختار صورة");
   const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1400/Math.max(im.width,im.height)),cv=document.createElement("canvas");cv.width=Math.max(1,Math.round(im.width*k));cv.height=Math.max(1,Math.round(im.height*k));cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);const u=cv.toDataURL("image/jpeg",0.8);C.PY.img=u.split(",")[1];C.PY.prev=u;drawPay()};im.onerror=()=>toast("الصورة مش مفهومة، جرّب تاني");im.src=r.result};r.readAsDataURL(f)}
 async function payProof(){const Y=C.PY;if(Y.busy||!Y.img)return;Y.busy=true;drawPay();
-  try{const{data,error}=await sb.functions.invoke("verify_pay_proof",{body:{appt:Y.id,mime:"image/jpeg",image:Y.img}});Y.busy=false;
+  try{const{data,error}=await sb.functions.invoke("verify_pay_proof",{body:{appt:Y.id,mime:"image/jpeg",image:Y.img,channel:Y.ch||"vodafone_cash"}});Y.busy=false;
     if(error){let m="حصلت مشكلة، جرّب تاني",st=0;try{st=error.context.status;const j=await error.context.json();if(j&&j.error)m=j.error}catch(e){}
-      Y.man=1;drawPay();return toast(m+" — اكتب رقم العملية اللي في رسالة التحويل")}
+      if(st>=500)Y.man=1;drawPay();return toast(m+(st>=500?" — تقدر تكتب رقم العملية بإيدك":""))}
     Y.cl=data;Y.img=null;Y.prev=null;toast("اتبعت للكاشير ✓");drawPay()}catch(e){Y.busy=false;Y.man=1;drawPay();toast("مفيش اتصال، جرّب تاني")}}
-async function paySend(){const r=($("py_r").value||"").trim();if(r.length<4)return toast("اكتب رقم العملية من الرسالة");const{data,error}=await sb.rpc("submit_pay_claim",{p_appt:C.PY.id,p_ref:r});if(error)return toast(/submit_pay_claim|PGRST202|42883/.test(error.code+" "+error.message)?"الخدمة دي لسه مش متفعّلة":error.message);C.PY.cl=data;toast("اتبعت للكاشير ✓");drawPay()}
+async function paySend(){const r=($("py_r").value||"").trim();if(r.length<4)return toast("اكتب رقم العملية من الرسالة");const{data,error}=await sb.rpc("submit_pay_claim",{p_appt:C.PY.id,p_ref:r,p_channel:C.PY.ch||"vodafone_cash"});if(error)return toast(/submit_pay_claim|PGRST202|42883/.test(error.code+" "+error.message)?"الخدمة دي لسه مش متفعّلة":error.message);C.PY.cl=data;toast("اتبعت للكاشير ✓");drawPay()}
 // تقييم زيارة فاتت: متاح في أي وقت بعد ما الحلقة تخلص (ساعة أو يوم أو أكتر)، مرة واحدة لكل حلقة، والنقاط بتنزل مرة واحدة مع التقييم (السيرفر بيمنع التكرار)
 const unratedList=L=>(L||[]).filter(x=>x.status=="done"&&!x.rated).slice(0,5);
 function unratedBox(L){const u=unratedList(L);if(!u.length)return"";
