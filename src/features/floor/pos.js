@@ -62,7 +62,7 @@ for(let i=1;i<=N;i++){const r=by[i];
 if(!r){h+=`<button class="box ch ch-free" onclick="chOpen(${i})"><div class="ch-no">كرسي ${i}</div><div class="m">متاح</div><div class="ch-plus">+ فاتورة جديدة</div></button>`;continue}
 const nms=(r.services||[]).map(id=>(R.sv.find(x=>x.id==id)||{}).name).filter(Boolean),pn=(r.products||[]).length,pay=r.status=="paying";
 h+=`<button class="box ch ch-busy" onclick="chOpen(${i})"><div class="ch-top"><span class="ch-no">كرسي ${i}</span><span class="tag ${pay?"st-checked_in":"st-in_service"}">${pay?"بتتدفع":"شغالة"}</span></div><b>${esc(r.profiles?.full_name||"من غير حلاق")}</b><div class="m">${esc(r.customers?.name||"عميل عابر")}</div><div class="m ch-sv">${nms.map(esc).join(" + ")||"لسه من غير خدمات"}${pn?" · "+pn+" منتج":""}</div><div class="ch-t">${fm(chTot(r,R.sv,R.pr))}</div></button>`}
-put(h+`</div>`+(C.OI.length?"":`<p class="m">كل الكراسي متاحة. افتح فاتورة جديدة لما يبدأ عميل.</p>`));
+put(h+`</div>`+(C.OI.length?"":`<p class="m">كل الكراسي متاحة. افتح فاتورة جديدة لما يبدأ عميل.</p>`));setTimeout(posQrDraw,0);
 clearInterval(C.poll);C.poll=setInterval(()=>{if(tab=="pos"&&!C.chEdit&&!C.cxOpen){$("app").classList.add("still");V.pos()}},12000)};
 
 async function chOpen(n){if(posOfflineNow()||C.offlineMode){const refs=await SalonOffline.refs(),staff=await SalonOffline.staff();if(!refs){toast("افتح الكاشير والإنترنت شغال الأول عشان نحفظ القائمة");return}let r=await SalonOffline.draft(me.id+":"+n);if(!r){r={id:me.id+":"+n,user_id:me.id,chair:n,services:[],products:[],barber_id:null,created_at:new Date().toISOString()};await SalonOffline.saveDraft(r)}C.P={chair:n,sv:refs.sv||[],pr:refs.pr||[],cm:[],cf:[],cu:[],br:staff?.br||[],as:[],sa:{},s:r.services||[],p:r.products||[],cid:"",cust:null,bid:r.barber_id||"",appt:null,disc:r.disc||0,dfx:r.dfx||0,pay:r.pay||"cash",ch:r.ch||"",ref:r.ref||"",rid:"",vs:[],offlineDraft:true};C.chEdit=1;clearInterval(C.poll);drawPos();return}let{data:r}=await sb.from("open_invoices").select("*").eq("chair",n).maybeSingle();
@@ -222,10 +222,31 @@ async function posClaimRej(){const P=C.P;if(!P||!P.claim)return;if(!await askCon
 function posCollect(P){const h=P.handle;if(!h)return"";return`<div class="box" style="margin:8px 0;border-color:var(--gold)"><b>🏦 الزبون طالب تحصيل إنستا باي</b><div class="m">المبلغ: <b>${fm(P.req)}</b> · على: <b dir="ltr">${esc(h)}</b> <button class="btn s g" onclick="posCopyHandle()">نسخ</button><br>افتح إنستاباي → تحصيل (Collect) → الصق الرقم → اكتب ${fm(P.req)} → ابعت. الزبون بيأكد برقمه السري.</div><div class="row" style="margin-top:6px"><button class="btn s" onclick="posCollectUse()">تم — سجّل إنستا باي</button></div></div>`}
 function posCopyHandle(){const h=(C.P||{}).handle||"";if(!h)return toast("مفيش رقم");try{navigator.clipboard.writeText(String(h)).then(()=>toast("اتنسخ ✓"))}catch(e){}}
 function posCollectUse(){const P=C.P;if(!P)return;P.pay="wallet";P.ch="instapay";drawPos()}
+// ===== كود الدفع =====
+// إنستاباي: كود كل مستخدم فيه عنوانه (IPA) بس — العميل بيصوّره، تطبيق إنستا باي بيفتح صفحة التحويل بالعنوان جاهز، والعميل بيكتب المبلغ ويأكد بالـ PIN بتاعه.
+// فودافون كاش: الكود عند التجار بس (شبكة ميزة) — مفيش كود استقبال على حساب شخصي، فبنعرض الرقم والمبلغ.
+function posQrInfo(P){const ipa=P.ch=="instapay"?String(C.cfg.instapay_address||"").trim():"",vc=P.ch=="vodafone_cash"?String(C.cfg.vodafone_cash_number||"").trim():"";return{ipa,vc,val:ipa||vc}}
+function posQr(P){if(P.pay!="wallet"||!P.ch||P.ch=="other_wallet")return"";const q=posQrInfo(P);if(!q.val)return"";
+  const nm=q.ipa?"إنستا باي":"فودافون كاش";
+  return `<div style="text-align:center;border-top:1px dashed var(--line);margin-top:8px;padding-top:10px">
+   <div class="m">${nm} · المطلوب من العميل بالظبط</div>
+   <div style="font:700 42px/1.15 system-ui,sans-serif;margin:2px 0 4px">${fm(P.req)}</div>
+   ${q.ipa?`<div id="pos_qr" style="display:inline-block;background:#fff;padding:10px;border-radius:14px;margin:6px 0;line-height:0"></div>`:""}
+   <div style="direction:ltr;font:700 20px/1.4 system-ui,sans-serif;letter-spacing:.5px">${esc(q.val)}</div>
+   <div class="chips" style="justify-content:center;margin-top:8px"><button class="btn s g" onclick="epCopy()">نسخ ${q.ipa?"العنوان":"الرقم"}</button><button class="btn s g" onclick="posAmtCopy()">نسخ المبلغ</button></div>
+   <div class="m" style="margin-top:8px">${q.ipa?"العميل يصوّر الكود بكاميرا الموبايل، تطبيق إنستا باي بيفتح على صفحة التحويل والعنوان جاهز، يكتب المبلغ ويأكد بالـ PIN بتاعه. لو الكود مش فتح المحفظة عنده، يكتب العنوان اللي فوق في خانة العنوان اللحظي (IPA) في التطبيق.":"فودافون كاش مفيهاش كود للاستقبال على حساب شخصي، الكود عند التجار بس. العميل يحوّل على الرقم ده من تطبيق أنا فودافون أو *9#."}</div>
+  </div>`}
+
+function posQrDraw(){const el=document.getElementById("pos_qr");if(!el||!C.P)return;const q=posQrInfo(C.P);if(!q.val)return;
+  if(typeof QRCode=="undefined"){el.innerHTML='<div style="font:600 13px system-ui;color:#b91c1c;padding:8px">الكود مش بيظهر — اتأكد من النت</div>';return}
+  el.innerHTML="";try{new QRCode(el,{text:q.val,width:200,height:200,correctLevel:QRCode.CorrectLevel.M})}catch(e){el.innerHTML=""}}
+
+async function posAmtCopy(){const v=String(Math.round(+((C.P||{}).req)||0));try{await navigator.clipboard.writeText(v);toast("اتنسخ ✓")}catch(e){await askInput("انسخ:",v)}}
+
 function posEp(P){if(P.pay!="wallet")return posClaim(P);
   const info=P.ch=="vodafone_cash"?C.cfg.vodafone_cash_number:P.ch=="instapay"?C.cfg.instapay_address:"",need=P.ch=="vodafone_cash"||P.ch=="instapay";
   return posClaim(P)+posCollect(P)+`<div class="box" style="margin:8px 0"><div class="chips">${EPCH.map(x=>`<button class="chip ${P.ch==x[0]?"sel":""}" onclick="C.P.ch='${x[0]}';C.P.ref='';drawPos()">${x[1]}</button>`).join("")}</div>${!P.ch?`<div class="m">اختار القناة اللي العميل هيدفع بيها</div>`:""}
-${need?`<div class="m" style="margin-top:6px">${info?`حوّل على: <b dir="ltr" style="font-size:1.2em">${esc(info)}</b> <button class="btn s g" onclick="epCopy()">نسخ</button>`:`ضيف ${P.ch=="vodafone_cash"?"رقم فودافون كاش":"عنوان إنستا باي"} من الإعدادات ← الكاشير`}<br>المطلوب: <b>${fm(P.req)}</b></div><input id="ep_r" placeholder="رقم العملية من رسالة التأكيد (مطلوب)" value="${esc(P.ref||"")}" oninput="C.P.ref=this.value" style="margin-top:6px"><div class="m">اتأكد إن الرسالة وصلت على موبايل المحل وإن المبلغ مطابق قبل ما تقفل الفاتورة.</div>`:""}</div>`}
+${need?`<div class="m" style="margin-top:6px">${info?posQr(P):`ضيف ${P.ch=="vodafone_cash"?"رقم فودافون كاش":"عنوان إنستا باي"} من الإعدادات ← الكاشير`}</div><input id="ep_r" placeholder="رقم العملية من رسالة التأكيد (مطلوب)" value="${esc(P.ref||"")}" oninput="C.P.ref=this.value" style="margin-top:6px"><div class="m">اتأكد إن الرسالة وصلت على موبايل المحل وإن المبلغ مطابق قبل ما تقفل الفاتورة.</div>`:""}</div>`}
 
 async function epCopy(){const P=C.P,v=P.ch=="vodafone_cash"?C.cfg.vodafone_cash_number:C.cfg.instapay_address;try{navigator.clipboard.writeText(String(v||"")).then(async ()=>toast("اتنسخ ✓"))}catch(e){await askInput("انسخ:",v)}}
 
