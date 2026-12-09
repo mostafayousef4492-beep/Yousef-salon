@@ -230,7 +230,7 @@ function posQr(P){if(P.pay!="wallet"||!P.ch||P.ch=="other_wallet")return"";const
   const nm=q.ipa?"إنستا باي":"فودافون كاش";
   return `<div style="text-align:center;border-top:1px dashed var(--line);margin-top:8px;padding-top:10px">
    <div class="m">${nm} · المطلوب من العميل بالظبط</div>
-   <div style="font:700 42px/1.15 system-ui,sans-serif;margin:2px 0 4px">${fm(P.req)}</div>
+   <div style="font:800 42px/1.4 system-ui,sans-serif;color:var(--ink);margin:2px 0 8px;letter-spacing:1px">${fm(P.req)}</div>
    ${q.ipa?`<div id="pos_qr" style="display:inline-block;background:#fff;padding:10px;border-radius:14px;margin:6px 0;line-height:0"></div>`:""}
    <div style="direction:ltr;font:700 20px/1.4 system-ui,sans-serif;letter-spacing:.5px">${esc(q.val)}</div>
    <div class="chips" style="justify-content:center;margin-top:8px"><button class="btn s g" onclick="epCopy()">نسخ ${q.ipa?"العنوان":"الرقم"}</button><button class="btn s g" onclick="posAmtCopy()">نسخ المبلغ</button></div>
