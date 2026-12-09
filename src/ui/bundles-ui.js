@@ -109,3 +109,4 @@ SG.list=function(SV,sel,cur){sel=sel||[];const out=[],seen={};let lastC=null;
     const opts=L.filter(y=>y.group_name==g),pick=opts.some(y=>sel.includes(y.id));
     out.push(`<div class="svl-grp${pick?" on":""}"><div class="svl-gh"><b>${esc(g)}</b><span>اختار واحد</span></div>${opts.map(row).join("")}</div>`)});
   return `<div class="svl">${out.join("")}</div>`};
+if(typeof window.num!=="function")window.num=function(v){return Math.round(+v||0).toLocaleString("ar-EG")};
