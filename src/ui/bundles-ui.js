@@ -96,3 +96,16 @@ SG.render=function(SV,sel,item){const seen={},out=[];let loose=[];
     out.push(`<div style="border:1px solid ${pick?"var(--gold,#c9a24a)":"var(--line,#2a2f3a)"};border-radius:14px;padding:10px;margin:8px 0;width:100%;box-sizing:border-box"><div style="margin-bottom:8px"><b>${esc(g)}</b> <span class="m">(اختار واحد)</span></div><div class="chips">${opts.map(y=>item(y,sel.includes(y.id),true)).join("")}</div></div>`)});
   flush();return out.join("")};
 SG.label=x=>x.option_label||x.name;
+// قائمة الخدمات كصفوف كبيرة (نفس تقسيم SG.render) — مستخدمة في شاشة الحجز وتطبيق العميل
+SG.list=function(SV,sel,cur){sel=sel||[];const out=[],seen={};let lastC=null;
+  const rk=c=>{const i=SG.secOrder.indexOf(c);return i<0?99:i};
+  const cats=[...new Set(SV.map(x=>x.category||""))];
+  const L=cats.length>1?SV.map((x,i)=>[x,i]).sort((a,b)=>rk(a[0].category)-rk(b[0].category)||String(a[0].category||"").localeCompare(String(b[0].category||""),"ar")||a[1]-b[1]).map(a=>a[0]):SV;
+  const row=x=>{const on=sel.includes(x.id);return `<button type="button" class="svl-row${on?" sel":""}" onclick="tgS(${x.id})" aria-pressed="${on?"true":"false"}"><span class="svl-n">${esc(SG.label(x))}</span><span class="svl-p">${num(x.price)}<i>${esc(cur||"")}</i><span class="svl-t">✓</span></span></button>`};
+  L.forEach(x=>{const g=x.group_name;
+    if(cats.length>1&&x.category&&x.category!==lastC&&!(g&&seen[g])){lastC=x.category;out.push(`<div class="svl-sec"><span class="svl-ico">${SG.secIcon[x.category]||""}</span>${esc(x.category)}</div>`)}
+    if(!g){out.push(row(x));return}
+    if(seen[g])return;seen[g]=1;
+    const opts=L.filter(y=>y.group_name==g),pick=opts.some(y=>sel.includes(y.id));
+    out.push(`<div class="svl-grp${pick?" on":""}"><div class="svl-gh"><b>${esc(g)}</b><span>اختار واحد</span></div>${opts.map(row).join("")}</div>`)});
+  return `<div class="svl">${out.join("")}</div>`};
