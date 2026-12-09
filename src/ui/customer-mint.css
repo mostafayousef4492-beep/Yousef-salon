@@ -173,3 +173,10 @@ body.m-customer{--cta-btn:var(--mint-btn);--cta-btn-ink:var(--mint-ink);--cta-gr
 .svl-grp .svl-row{margin:0;padding:12px 2px;min-height:54px;background:transparent;border:0;border-radius:0;box-shadow:none}
 .svl-grp .svl-row + .svl-row{border-top:1px solid var(--line2)}
 .svl-grp .svl-row.sel{background:var(--gold-soft);box-shadow:0 0 0 1.5px var(--gold) inset;border-radius:12px;border-top-color:transparent}
+/* ضبط المسافات: عنوان القسم أوضح، والفواصل ألصق للصفوف */
+.svl-sec{font-size:17px;margin:26px 0 10px}
+.svl-sec .svl-ico{font-size:17px}
+.svl-grp{padding:0 12px 4px}
+.svl-gh{padding:11px 2px 2px;border-bottom:0}
+.svl-grp .svl-row{padding:11px 2px;border-top:1px solid var(--line2)}
+.svl-grp .svl-row.sel{border-top-color:transparent}
