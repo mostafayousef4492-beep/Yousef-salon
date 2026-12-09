@@ -1,0 +1,12 @@
+{
+  "name": "صالون النجوم",
+  "short": "النجوم",
+  "persona": "نجم",
+  "address": "العنوان هنا",
+  "phone": "01000000000",
+  "supabase_url": "https://YOUR-PROJECT-REF.supabase.co",
+  "supabase_key": "sb_publishable_...",
+  "vapid_public": "",
+  "project_ref": "YOUR-PROJECT-REF",
+  "icons_dir": "salons/example/icons"
+}
