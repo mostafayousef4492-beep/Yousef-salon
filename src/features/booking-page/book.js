@@ -24,6 +24,7 @@ function pkgCard(o){
     `<div class="gr-hd"><div class="gr-name">${esc(o.name)}</div><div class="gr-pr">`+
       `<div class="gr-price"><span class="gr-tick">✓</span>${o.from?'<span class="gr-from">من</span>':""}${o.price}<i>${esc(C.cfg.currency)}</i></div>`+
       (o.dur?`<div class="gr-dur">${o.dur}</div>`:"")+`</div></div>`+
+    (o.meta?`<div class="gr-meta">${esc(o.meta)}</div>`:"")+
     (o.bullets&&o.bullets.length?`<ul class="gr-b">${o.bullets.map(li).join("")}</ul>`:"")+
     (o.foot?`<div class="gr-foot-r">${o.foot}</div>`:"")+`</button>`}
 
@@ -37,11 +38,26 @@ function pkgBullets(d){const out=[];
     sn.split("+").map(x=>x.trim()).filter(Boolean).forEach(t=>out.push({t}))});
   return out}
 
+// عدد الزيارات: من الوصف لو مكتوب فيه، وإلا عدد المراحل اللي بينها • — مفيش رقم من عندنا
+function pkgVisits(d){const s=String(d||"");
+  if(/زيارة\s*واحدة|زياره\s*واحده/.test(s))return 1;
+  if(/زيارتين|زيارتان/.test(s))return 2;
+  const w=s.match(/(تلات|ثلاث|ثلاثة|أربع|اربع|أربعة)\s*زيارات/);
+  if(w)return /تلات|ثلاث/.test(w[0])?3:4;
+  const n=s.match(/([٠-٩0-9]+)\s*زيارات/);
+  if(n)return +String(n[1]).replace(/[٠-٩]/g,c=>"٠١٢٣٤٥٦٧٨٩".indexOf(c));
+  const st=s.split("•").map(x=>x.trim()).filter(Boolean);
+  return st.length>1?st.length:1}
+// سطر المدة: الزيارة والمدة، والمدة بتتقال «للزيارة» لو الباقة أكتر من زيارة
+function pkgMeta(x){const v=pkgVisits(x.description),d=+x.duration_min||0;if(!d)return"";
+  const lbl=v==1?"زيارة واحدة":v==2?"زيارتين":ar(v)+" زيارات";
+  return lbl+" · "+ar(d)+" دقيقة"+(v>1?" للزيارة":"")}
+
 // خدمات خط العريس (قسم في جدول الخدمات) — كروت بسعر ومدة ومحتوى من السجل نفسه
 const groomSvc=()=>C.sv.filter(x=>(x.category||"")===GROOM).sort((a,b)=>(+a.price||0)-(+b.price||0));
 function groomHTML(b){const L=groomSvc();if(!L.length)return"";
   return `<div class="gr"><div class="gr-h"><div class="gr-t">خط العريس</div><div class="gr-s">قص ودقن وبشرة وفنش لوك<br>والعريس بيتم من أوله لآخره</div><div class="gr-hr"></div></div><div class="gr-cards">`+
-  L.map(x=>pkgCard({name:x.name,price:Math.round(x.price).toLocaleString("ar-EG"),dur:x.duration_min?ar(x.duration_min)+" دقيقة":"",
+  L.map(x=>pkgCard({name:x.name,price:Math.round(x.price).toLocaleString("ar-EG"),meta:pkgMeta(x),
     bullets:pkgBullets(x.description),on:b.s.includes(x.id),click:`tgS(${x.id})`})).join("")+
   `</div><div class="gr-foot">الأسعار داخل المحل${+C.cfg.outside_fee>0?` · خارج المحل + ${fm(+C.cfg.outside_fee)}`:""}</div></div>`}
 
