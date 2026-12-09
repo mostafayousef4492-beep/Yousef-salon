@@ -20,8 +20,9 @@ put(`<h1>رجوع العملاء</h1>
 <div class="m">تذكير الزيارة القادمة: اتطلب ${nv.created||0} · اتبعت ${nv.sent||0} · رجعوا ${nv.converted||0}</div>
 <div class="m">البيانات المحسوبة من ${r.data_since?new Date(r.data_since).toLocaleDateString("ar-EG"):"—"} — الدقة بتزيد مع الوقت.</div></div>
 <h2>المتوقفين (${L.length}${r.lapsed>L.length?" من "+r.lapsed:""})</h2>
+<p class="m">مترتبين من الأكتر دفعًا في الأول.</p>
 ${L.length?L.map((x,i)=>{const cd=x.last_contact?Math.floor((Date.now()-new Date(x.last_contact))/864e5):null,nobtn=!x.marketing_ok;
-return `<div class="row"><div><b>${esc(x.name||"")}</b> <span class="m" dir="ltr">${esc(x.phone||"")}</span><div class="m">آخر زيارة من ${x.days_away} يوم · ${x.n} زيارة${x.top_service?" · بيحب «"+esc(x.top_service)+"»":""}</div>${cd!=null?`<div class="m">اتبعتله من ${cd} يوم</div>`:""}${x.has_reminder?`<div class="m">طالب تذكير</div>`:""}</div>
+return `<div class="row"><div><b>${esc(x.name||"")}</b> <span class="m" dir="ltr">${esc(x.phone||"")}</span><div class="m">${x.spent!=null?"<b>دفع "+fm(+x.spent)+"</b> · ":""}آخر زيارة من ${x.days_away} يوم · ${x.n} زيارة${x.top_service?" · بيحب «"+esc(x.top_service)+"»":""}</div>${cd!=null?`<div class="m">اتبعتله من ${cd} يوم</div>`:""}${x.has_reminder?`<div class="m">طالب تذكير</div>`:""}</div>
 <div>${nobtn?`<span class="m">قفل العروض</span>`:`<button class="btn s" onclick="rtSend(${i})">📲 واتساب</button>`}</div></div>`}).join(""):`<p class="m">مفيش عملاء متوقفين بالمدة دي ✓</p>`}
 <p class="m" style="margin-top:12px">الزرار بيفتح واتساب برسالة جاهزة ومحدش بيتبعتله تلقائي. اللي قفل العروض من التطبيق مش بيظهرله زرار.</p>`)};
 
