@@ -15,7 +15,63 @@ const PERIODS=[["morning","الصبح","6ص–12ظ",12],["afternoon","العصر
 const KINDS=[["normal","عادي"],["vip","VIP"],["groom","عريس"]];
 const PLB={morning:"الصبح",afternoon:"العصر",evening:"المساء",night:"بعد منتصف الليل"};
 const ST={upcoming:"قادم",checked_in:"وصل",in_service:"على الكرسي",done:"خلص",cancelled:"ملغي"};
-const bkDays=()=>[...Array(Math.max(+C.cfg.days_ahead||5,1))].map((_,i)=>{const d=C.biz&&C.biz.open&&C.biz.day?new Date(C.biz.day+"T12:00:00"):new Date();d.setDate(d.getDate()+i);return{i,iso:d.toLocaleDateString("en-CA"),off:d.getDay()==C.cfg.weekly_off,l:i?d.toLocaleDateString("ar-EG",{weekday:"short",day:"numeric",month:"numeric"}):"اليوم"}});
+const GROOM="خط العريس";
+const aheadN=()=>{const n=Math.max(+C.cfg.days_ahead||5,1);return C.b.s.some(id=>{const x=C.sv.find(y=>y.id==id);return x&&(x.category||"")===GROOM})?n:Math.min(n,1)};
+const bkDays=()=>[...Array(aheadN())].map((_,i)=>{const d=C.biz&&C.biz.open&&C.biz.day?new Date(C.biz.day+"T12:00:00"):new Date();d.setDate(d.getDate()+i);return{i,iso:d.toLocaleDateString("en-CA"),off:d.getDay()==C.cfg.weekly_off,l:i?d.toLocaleDateString("ar-EG",{weekday:"short",day:"numeric",month:"numeric"}):"اليوم"}});
+// ===== كروت الباقات: كارت واحد للعريس وللباقات، والبيانات كلها من الجداول =====
+function pkgCard(o){
+  const li=x=>x.lbl?`<li class="lbl">${esc(ar(x.lbl))}</li>`:`<li${(x.t||"").length>22?' class="w"':''}>${esc(ar(x.t))}</li>`;
+  return `<button type="button" class="gr-card${o.on?" sel":""}" onclick="${o.click}" aria-pressed="${o.on?"true":"false"}">`+
+    `<div class="gr-hd"><div class="gr-name">${esc(o.name)}</div><div class="gr-pr">`+
+      `<div class="gr-price"><span class="gr-tick">✓</span>${o.from?'<span class="gr-from">من</span>':""}${o.price}<i>${esc(C.cfg.currency)}</i></div>`+
+      (o.dur?`<div class="gr-dur">${o.dur}</div>`:"")+`</div></div>`+
+    (o.meta?`<div class="gr-meta">${esc(o.meta)}</div>`:"")+
+    (o.bullets&&o.bullets.length?`<ul class="gr-b">${o.bullets.map(li).join("")}</ul>`:"")+
+    (o.foot?`<div class="gr-foot-r">${o.foot}</div>`:"")+`</button>`}
+
+const ar=s=>String(s??"").replace(/[0-9]/g,d=>"٠١٢٣٤٥٦٧٨٩"[+d]);
+// الوصف المخزّن بيتقري جمل وجملة فيها «:» بتبقى عنوان، والباقي بنود على «+» — من غير أي كلام من عندنا
+function pkgBullets(d){const out=[];
+  String(d||"").split(/[\n.•]+|\.\s+/).map(x=>x.trim()).filter(Boolean).forEach(sn=>{
+    const i=sn.indexOf(":");
+    if(i>0){out.push({lbl:sn.slice(0,i).trim()});sn=sn.slice(i+1)}
+    else if(!sn.includes("+")&&sn.length<=20){out.push({lbl:sn});return}   // سطر قصير لوحده = عنوان مرحلة
+    sn.split("+").map(x=>x.trim()).filter(Boolean).forEach(t=>out.push({t}))});
+  return out}
+
+// عدد الزيارات: من الوصف لو مكتوب فيه، وإلا عدد المراحل اللي بينها • — مفيش رقم من عندنا
+function pkgVisits(d){const s=String(d||"");
+  if(/زيارة\s*واحدة|زياره\s*واحده/.test(s))return 1;
+  if(/زيارتين|زيارتان/.test(s))return 2;
+  const w=s.match(/(تلات|ثلاث|ثلاثة|أربع|اربع|أربعة)\s*زيارات/);
+  if(w)return /تلات|ثلاث/.test(w[0])?3:4;
+  const n=s.match(/([٠-٩0-9]+)\s*زيارات/);
+  if(n)return +String(n[1]).replace(/[٠-٩]/g,c=>"٠١٢٣٤٥٦٧٨٩".indexOf(c));
+  const st=s.split("•").map(x=>x.trim()).filter(Boolean);
+  return st.length>1?st.length:1}
+// سطر المدة: الزيارة والمدة، والمدة بتتقال «للزيارة» لو الباقة أكتر من زيارة
+function pkgMeta(x){const v=pkgVisits(x.description),d=+x.duration_min||0;if(!d)return"";
+  const lbl=v==1?"زيارة واحدة":v==2?"زيارتين":ar(v)+" زيارات";
+  return lbl+" · "+ar(d)+" دقيقة"+(v>1?" للزيارة":"")}
+
+// خدمات خط العريس (قسم في جدول الخدمات) — كروت بسعر ومدة ومحتوى من السجل نفسه
+const groomSvc=()=>C.sv.filter(x=>(x.category||"")===GROOM).sort((a,b)=>(+a.price||0)-(+b.price||0));
+function groomHTML(b){const L=groomSvc();if(!L.length)return"";
+  return `<div class="gr"><div class="gr-h"><div class="gr-t">خط العريس</div><div class="gr-s">قص ودقن وبشرة وفنش لوك<br>والعريس بيتم من أوله لآخره</div><div class="gr-hr"></div></div><div class="gr-cards">`+
+  L.map(x=>pkgCard({name:x.name,price:Math.round(x.price).toLocaleString("ar-EG"),meta:pkgMeta(x),
+    bullets:pkgBullets(x.description),on:b.s.includes(x.id),click:`tgS(${x.id})`})).join("")+
+  `</div><div class="gr-foot">الأسعار داخل المحل${+C.cfg.outside_fee>0?` · خارج المحل + ${fm(+C.cfg.outside_fee)}`:""}</div></div>`}
+
+// الباقات (جدول bundles عن طريق bundles_list) — الكارت بيوضّح اللي جواها من الخدمات والخانات
+function bundlesHTML(b){const L=(BN.L||[]).slice().sort((a,b)=>(+a.price||0)-(+b.price||0));if(!L.length)return"";
+  return `<h2>الباقات <span class="m">(أوفر من الخدمات لوحدها)</span></h2><div class="gr-cards">`+
+  L.map(x=>{const sl=BN.slots(x),full=+x.full||0,pr=+x.price||0;
+    const bl=[...(x.services||[]).map(s=>({t:s.name})),...sl.map(s=>({t:s.group+" (اختيار)"}))];
+    return pkgCard({name:x.name,from:sl.length>0,price:Math.round(pr).toLocaleString("ar-EG"),dur:x.dur?ar(x.dur)+" دقيقة":"",
+      bullets:bl,foot:full>pr?`<span>الخدمات لوحدها ${fm(full)}</span><span class="sep"></span><span>توفير ${fm(full-pr)}</span>`:"",
+      on:b.bd==x.id,click:`tgB(${x.id})`})}).join("")+
+  `</div>`}
+
 const contact=()=>`<div class="foot m">${C.cfg.phone?`للاستفسار: <a href="tel:${esc(C.cfg.phone)}">${esc(C.cfg.phone)}</a>`:""}${C.cfg.address?`<div>${esc(C.cfg.address)}</div>`:""}<div style="margin-top:8px"><a href="/">تطبيق الصالون (النقاط والعروض)</a></div></div>`;
 
 async function init(){
@@ -32,12 +88,16 @@ async function start(){
   if(C.cfg.booking_open===false||C.cfg.booking_open==="false")return put(`<h1>احجز دورك</h1><div class="box"><p class="m">الحجز أونلاين متوقف حاليًا.</p></div>${contact()}`);
   const{data,error}=await sb.from("services").select("*").eq("active",true).order("id");
   if(error)return put(`<h1>احجز دورك</h1><p class="m">مقدرناش نحمّل الخدمات، جرّب تاني بعد شوية.</p>`);
-  C.sv=data||[];await BN.load(sb);C.b={s:[],bd:null,day:0,period:null,barber:undefined,kind:"normal",err:""};draw()}
+  C.sv=data||[];await BN.load(sb);C.b={s:[],bd:null,day:0,period:null,barber:undefined,kind:"normal",err:""};
+  // جاي من كتالوج القصص: /book?service=1&cut=Low%20Skin%20Fade — بنحدد الخدمة والقصة مسبقًا
+  try{const q=new URLSearchParams(location.search),sid=+q.get("service"),cut=q.get("cut");
+    if(sid&&C.sv.some(x=>x.id===sid)){C.b.s=[sid];C.fromCut=cut||""}}catch(e){}
+  draw()}
 
-function draw(){const b=C.b,days=bkDays();
-  put(`<h1>احجز دورك</h1><p class="m" style="margin:0 0 4px">من غير تسجيل ولا تحميل تطبيق — اختار وخد رقم دورك.</p>
-<h2>نوع الحجز</h2><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:10px 0">${KINDS.map(k=>`<button class="chip ${b.kind==k[0]?"sel":""}" style="justify-content:center;min-height:48px" onclick="C.b.kind='${k[0]}';C.b.err='';draw()"><b>${k[1]}</b></button>`).join("")}</div>${b.kind!="normal"?`<p class="m" style="margin:6px 0 0">VIP والعريس ليهم خانات محجوزة في كل فترة — لو مفيش خانة فاضية، بنقولك تختار فترة تانية.</p>`:""}
-${+C.cfg.outside_fee>0?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0"><button class="chip ${b.out?"":"sel"}" style="justify-content:center;min-height:44px" onclick="C.b.out=0;draw()"><b>🏪 داخل المحل</b></button><button class="chip ${b.out?"sel":""}" style="justify-content:center;min-height:44px" onclick="C.b.out=1;draw()"><b>🏠 خارج المحل</b><span class="m">+ ${fm(+C.cfg.outside_fee)}</span></button></div>`:""}${BN.html(b,"tgB",fm)}<h2>الخدمات <span class="m" style="color:${b.s.length?"var(--mute)":"var(--red,#d9534f)"}">${b.s.length?"✓ اخترت "+b.s.length:"(لازم تختار خدمة واحدة على الأقل)"}</span></h2>${SG.render(C.sv,b.s,(x,s,sh)=>`<button class="chip ${s?"sel":""}" onclick="tgS(${x.id})">${BN.star(b,x.id)}${esc(sh?SG.label(x):x.name)} · ${x.price}</button>`)}${BN.summary(b,C.sv,fm,"draw")}
+function draw(){const b=C.b,days=bkDays();if(b.day>=days.length){b.day=0;b.period=null;b.barber=undefined}
+  put(`<h1>احجز دورك</h1><p class="m" style="margin:0 0 4px">من غير تسجيل ولا تحميل تطبيق — اختار وخد رقم دورك.</p>${C.fromCut?`<div class="box" style="margin:8px 0;border-color:var(--gold2)"><b>القصة اللي اخترتها: ${esc(C.fromCut)}</b><div class="m">الخدمة متحددة تحت — كمّل الحجز.</div></div>`:""}
+<h2>نوع الحجز</h2><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:10px 0">${KINDS.map(k=>`<button class="chip ${b.kind==k[0]?"sel":""}" style="justify-content:center;min-height:48px" onclick="C.b.kind='${k[0]}';C.b.err='';draw()"><b>${k[1]}</b></button>`).join("")}</div>${b.kind!="normal"?`<p class="m" style="margin:6px 0 0">VIP والعريس ليهم خانات محجوزة في كل فترة — لو مفيش خانة فاضية، بنقولك تختار فترة تانية.</p>`:b.s.some(id=>{const x=C.sv.find(y=>y.id==id);return x&&(x.category||"")===GROOM})?`<p class="m" style="margin:6px 0 0;color:var(--gold2)">انت مختار خدمة من خط العريس — دوس «عريس» عشان تحجز في خانات العريس.</p>`:""}
+${+C.cfg.outside_fee>0?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0"><button class="chip ${b.out?"":"sel"}" style="justify-content:center;min-height:44px" onclick="C.b.out=0;draw()"><b>🏪 داخل المحل</b></button><button class="chip ${b.out?"sel":""}" style="justify-content:center;min-height:44px" onclick="C.b.out=1;draw()"><b>🏠 خارج المحل</b><span class="m">+ ${fm(+C.cfg.outside_fee)}</span></button></div>`:""}${bundlesHTML(b)}${groomHTML(b)}<h2>الخدمات <span class="m" style="color:${b.s.length?"var(--mute)":"var(--red,#d9534f)"}">${b.s.length?"✓ اخترت "+b.s.length:"(لازم تختار خدمة واحدة على الأقل)"}</span></h2>${SG.list(C.sv.filter(x=>(x.category||"")!==GROOM),b.s,C.cfg.currency)}${BN.summary(b,C.sv,fm,"draw")}
 <h2>اليوم</h2><div class="chips">${days.map(x=>`<button class="chip ${b.day==x.i?"sel":""}" ${x.off?"disabled":""} onclick="C.b.day=${x.i};C.b.period=null;C.b.barber=undefined;C.b.err='';draw()">${x.l}</button>`).join("")}</div>
 <h2>الفترة</h2><div class="chips">${PERIODS.map(p=>`<button class="chip ${b.period==p[0]?"sel":""}" ${b.day==0&&new Date().getHours()>=p[3]?"disabled":""} onclick="C.b.period='${p[0]}';C.b.barber=undefined;C.b.err='';draw()">${p[1]} <span class="m">${p[2]}</span></button>`).join("")}</div>
 ${b.err?`<div class="box" role="alert" style="margin:8px 0;border:1px solid var(--red,#d9534f)"><b>${esc(b.err)}</b></div>`:""}
@@ -114,6 +174,17 @@ async function changeB(){const L=store.get("salon_book_last");if(!L)return;
 async function doChangeB(id){const L=store.get("salon_book_last");if(!L||C.busy)return;C.busy=true;
   const{error}=await sb.rpc("public_change_barber",{p_id:L.id,p_phone:L.p,p_barber:id});C.busy=false;
   if(error)return toast(isNetErr(error)?"التغيير لم يتأكد — النت واقف":error.message);toast("تم تغيير الحلاق ✓");showTicket()}
+// تأكيد جوه الصفحة: صفحة الحجز مش بتحمّل ملف النوافذ الموحّد (dialogs.js) فبنعملها هنا
+function askConfirm(msg){return new Promise(function(res){
+  const w=document.createElement("div");
+  w.style.cssText="position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px";
+  w.innerHTML=`<div style="background:var(--card,#fff);color:var(--fg,#111);border-radius:16px;padding:18px;max-width:340px;width:100%;box-shadow:0 10px 40px #0003"><p style="margin:0 0 14px;font-weight:700;font-size:16px">${esc(msg)}</p><div style="display:flex;gap:8px"><button type="button" class="btn" style="flex:1" data-ok>تأكيد</button><button type="button" class="btn g" style="flex:1" data-no>رجوع</button></div></div>`;
+  document.body.appendChild(w);
+  const done=function(v){w.remove();res(v)};
+  w.querySelector("[data-ok]").onclick=function(){done(true)};
+  w.querySelector("[data-no]").onclick=function(){done(null)};
+  w.onclick=function(e){if(e.target===w)done(null)};
+})}
 async function cancelT(){if(!await askConfirm("تلغي الحجز؟"))return;const L=store.get("salon_book_last");if(!L)return;const{error}=await sb.rpc("public_cancel",{p_id:L.id,p_phone:L.p});
   if(error)return toast(error.message);clearInterval(C.poll);store.del("salon_book_last");toast("اتلغى الحجز");start()}
 if(KIOSK){let it;const bump=()=>{clearTimeout(it);it=setTimeout(()=>{if(!store.get("salon_book_last"))kioskReset()},180000)};["touchstart","click","input"].forEach(e=>addEventListener(e,bump,{passive:true}));bump()}
