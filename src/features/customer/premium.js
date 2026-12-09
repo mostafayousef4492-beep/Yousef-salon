@@ -81,11 +81,12 @@ if(miss.length){try{const{data:rw}=await sb.from("loyalty_rewards").select("id,n
 const list=ids.map(id=>({id,name:names[id]})).filter(x=>x.name);if(!list.length)return;
 const th=+d.threshold||0,vs=+d.visits||0;let body;
 if(d.used){body=`<p class="m">استلمت مكافأة الشهر ده ✓ هتتفتح تاني أول الشهر الجاي.</p>`}
+else if(d.eligible){body=`<p class="m">مبروك! مكافأتك مفتوحة الشهر ده، وبتختار مرة واحدة بس:</p>`+list.map(x=>`<button class="btn" style="width:100%;margin-top:8px" onclick="vpkClaim(${x.id})">${esc(x.name)}</button>`).join("")}
 else if(vs<th){const left=Math.max(th-vs,0),pct=th>0?Math.min(100,Math.round(vs/th*100)):0;
 body=`<div class="vip-bar" style="margin:8px 0"><i style="width:${pct}%"></i></div><p class="m">${vs?"عندك "+num(vs)+" زيارة الشهر ده. ":""}فاضل ${num(left)} ${left==1?"زيارة":"زيارات"} تفتح مكافأتك.</p>`}
-else{body=`<p class="m">مبروك! مكافأتك مفتوحة الشهر ده، وبتختار مرة واحدة بس:</p>`+list.map(x=>`<button class="btn" style="width:100%;margin-top:8px" onclick="vpkClaim(${x.id})">${esc(x.name)}</button>`).join("")}
+else{return}
 el.insertAdjacentHTML("beforeend",`<h2>مكافأة VIP الشهرية</h2><div class="box"><div class="m">خدمة مجانية بعد ${num(th)} زيارات في الشهر، والعميل يختارها.</div>${body}</div>`)};
 
 async function vpkClaim(id){if(!await askConfirm("تستلم المكافأة دي الشهر ده؟ الاختيار مش بيتغير بعد كده."))return;
-const{error}=await sb.rpc("claim_vip_perk",{p_reward:id});if(error)return toast(error.message);
-toast("تم! مكافأتك بقت في كوبوناتك، قدّم الكود للكاشير");V.loy()}
+const{data,error}=await sb.rpc("claim_vip_perk",{p_reward:id});if(error)return toast(error.message);
+okFlash("مكافأتك جاهزة 🎁","كودك "+data+" — قدّمه للكاشير وهو بيحاسب");V.loy()}
