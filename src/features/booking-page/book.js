@@ -172,6 +172,7 @@ function askConfirm(msg){return new Promise(function(res){
   const w=document.createElement("div");
   w.style.cssText="position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px";
   w.innerHTML=`<div style="background:var(--card,#fff);color:var(--fg,#111);border-radius:16px;padding:18px;max-width:340px;width:100%;box-shadow:0 10px 40px #0003"><p style="margin:0 0 14px;font-weight:700;font-size:16px">${esc(msg)}</p><div style="display:flex;gap:8px"><button type="button" class="btn" style="flex:1" data-ok>تأكيد</button><button type="button" class="btn g" style="flex:1" data-no>رجوع</button></div></div>`;
+  document.body.appendChild(w);
   const done=function(v){w.remove();res(v)};
   w.querySelector("[data-ok]").onclick=function(){done(true)};
   w.querySelector("[data-no]").onclick=function(){done(null)};
