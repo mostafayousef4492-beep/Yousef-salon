@@ -99,6 +99,7 @@ ${+C.cfg.outside_fee>0?`<div style="display:grid;grid-template-columns:1fr 1fr;g
 <h2>اليوم</h2><div class="chips">${days.map(x=>`<button class="chip ${b.day==x.i?"sel":""}" ${x.off?"disabled":""} onclick="C.b.day=${x.i};C.b.period=null;C.b.barber=undefined;draw()">${x.l}</button>`).join("")}</div>
 <h2>الفترة</h2><div class="chips">${PERIODS.map(p=>`<button class="chip ${b.period==p[0]?"sel":""}" ${b.day==0&&new Date().getHours()>=p[3]?"disabled":""} onclick="C.b.period='${p[0]}';C.b.barber=undefined;draw()">${p[1]} <span class="m">${p[2]}</span></button>`).join("")}</div>
 <div id="bl"></div>
+${C.cfg.vip_tab_live?`<h2>نوع الحجز</h2><div class="m" style="margin:-4px 0 6px">VIP والعرسان لهم أماكن محجوزة في كل فترة.</div><div class="chips">${[["n","عادي"],["v","VIP"],["g","عريس"]].map(t=>`<button class="chip ${(b.tb||"n")==t[0]?"sel":""}" onclick="C.b.tb='${t[0]}';draw()">${t[1]}</button>`).join("")}</div>`:""}
 <h2>بياناتك</h2><div class="box"><input id="fn" placeholder="اسمك" value="${esc(C.f.n)}" autocomplete="name" oninput="C.f.n=this.value"><input id="fp" type="tel" inputmode="numeric" pattern="[0-9٠-٩]{11}" placeholder="رقم موبايلك (01xxxxxxxxx)" value="${esc(C.f.p)}" autocomplete="tel" oninput="C.f.p=this.value">
 <button class="btn" id="cbtn" style="width:100%" onclick="bookNow()" disabled>تأكيد وخد رقم دورك</button></div>${contact()}`);
   if(b.period)loadBarbers();upd()}
@@ -123,6 +124,7 @@ async function bookNow(){if(C.busy)return;const b=C.b,d=bkDays()[b.day],n=(C.f.n
   if(!b.s.length)return toast("اختار خدمة واحدة على الأقل");if(n.length<2)return toast("اكتب اسمك");if(!/^01\d{9}$/.test(ph))return toast("الموبايل لازم 11 رقم ويبدأ بـ 01");
   const btn=$("cbtn");C.busy=true;btn.disabled=true;
   const args={p_name:n,p_phone:ph,p_barber:b.barber||null,p_day:d.iso,p_period:b.period,p_services:b.s};
+  if(C.cfg.vip_tab_live&&b.tb&&b.tb!=="n")args.p_vip=true;
   let r=await sb.rpc("public_book_v2",args),t=null,existing=false;
   if(!r.error&&r.data&&r.data.ticket){t=r.data.ticket;existing=!!r.data.existing}
   // مفيش fallback للدالة القديمة: public_book_v2 هي اللي بتضمن حجز نشط واحد + القفل. لو مش موجودة الحجز بيتوقف برسالة واضحة.
