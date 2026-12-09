@@ -10,6 +10,64 @@ const GROOM="خط العريس";
 const aheadN=()=>{const n=Math.max(+C.cfg.days_ahead||5,1);return C.b&&C.b.s&&C.b.s.some(id=>{const x=(C.sv||[]).find(y=>y.id==id);return x&&(x.category||"")===GROOM})?n:Math.min(n,1)};
 const bkDays=()=>[...Array(aheadN())].map((_,i)=>{const d=bizBase();d.setDate(d.getDate()+i);return{i,iso:d.toLocaleDateString("en-CA"),off:d.getDay()==C.cfg.weekly_off,l:i?d.toLocaleDateString("ar-EG",{weekday:"short",day:"numeric",month:"short"}):"اليوم"}});
 
+// ===== تبويبات تطبيق العميل: عميل عادي / عميل VIP / عريس =====
+// التقسيم كله من البيانات: الباقات من bundles_list بالسعر، وخط العريس من قسم الخدمات «خط العريس».
+// عتبة VIP قيمة واحدة: app_settings.vip_min_price (الإعدادات ← الحجز)، والافتراضي هنا 200.
+// الباقة اللي سعرها بالظبط على العتبة بتظهر في التبويبين مع بعض (عادي وVIP) وهي نفس الباقة مش نسخة.
+const TAB={};
+const TAB_VIP_DEF=200;
+const TAB_NAMES=[["n","عميل عادي"],["v","عميل VIP"],["g","عريس"]];
+const TAB_TH=()=>{const v=+((C.cfg||{}).vip_min_price);return v>0?v:TAB_VIP_DEF};
+const TAB_ar=s=>String(s??"").replace(/[0-9]/g,d=>"٠١٢٣٤٥٦٧٨٩"[+d]);
+const TAB_groomSvc=()=>(C.sv||[]).filter(x=>(x.category||"")===GROOM).sort((a,b)=>(+a.price||0)-(+b.price||0));
+// الباقة بتتحسب «عريس» لو اسمها كده أو فيها خدمة من قسم خط العريس — عشان ما تتسرّبش لتبويب VIP
+function TAB_isGroom(bd){if(/عريس/.test(bd.name||""))return true;
+  return (bd.services||[]).some(s=>{const x=(C.sv||[]).find(y=>y.id==s.id);return x&&(x.category||"")===GROOM})}
+// الباقات المسموحة في التبويب: عادي لحد العتبة، VIP من العتبة وفوق (اللي على العتبة في الاتنين)
+const TAB_bundles=k=>{const th=TAB_TH();
+  return (BN.L||[]).filter(x=>!TAB_isGroom(x)&&(k=="v"?(+x.price||0)>=th:(+x.price||0)<=th)).sort((a,b)=>(+a.price||0)-(+b.price||0))};
+TAB.bar=function(b){const t=b.tb||"n";
+  return `<div class="hubbar" role="tablist" aria-label="نوع العميل">${TAB_NAMES.map(x=>`<button role="tab" aria-selected="${x[0]==t}" class="chip ${x[0]==t?"sel":""}" onclick="C.b.tb='${x[0]}';drawBk()">${x[1]}</button>`).join("")}</div>`};
+// تنبيه صغير: فيه حاجة مختارة من تبويب تاني (الحساب واحد في كل التبويبات)
+TAB.other=function(b){const t=b.tb||"n",vis=new Set();
+  if(t=="g")TAB_groomSvc().forEach(x=>vis.add(x.id));
+  else{TAB_bundles(t).forEach(x=>BN.all(x).forEach(i=>vis.add(i)));
+    if(t=="n")(C.sv||[]).forEach(x=>{if((x.category||"")!==GROOM)vis.add(x.id)})}
+  const n=(b.s||[]).filter(i=>!vis.has(i)).length;
+  return n?`<div class="m" style="margin:2px 0 8px">فيه ${num(n)} مختار من تبويب تاني — بيتحسب في الإجمالي برضه.</div>`:""};
+TAB.body=function(b,fm){const t=b.tb||"n";
+  if(t=="g")return TAB.groom(b,fm);
+  const L=TAB_bundles(t);
+  if(t=="v"){const sub=`(من ${fm(TAB_TH())} وفوق)`,bn=L.length?BN.html(b,"tgB",fm,L,sub):"";
+    return bn||`<div class="box"><b>مفيش باقات في تبويب VIP دلوقتي</b><div class="m">الباقات اللي من ${fm(TAB_TH())} وفوق بتظهر هنا. الباقي في تبويب «عميل عادي».</div><button class="btn g s" style="margin-top:8px" onclick="C.b.tb='n';drawBk()">شوف باقات عميل عادي</button></div>`}
+  // عميل عادي: كل خدمة لوحدها + الباقات لحد العتبة
+  const sv=(C.sv||[]).filter(x=>(x.category||"")!==GROOM),bn=L.length?BN.html(b,"tgB",fm,L):"";
+  const svc=sv.length?`<h2>الخدمات <span class="m" style="color:${b.s.length?"var(--mute)":"var(--red)"}">${b.s.length?"✓ اخترت "+b.s.length:"(لازم تختار خدمة واحدة على الأقل)"}</span></h2>${SG.render(sv,b.s,(x,s,sh)=>`<button class="chip ${s?"sel":""}" onclick="tgS(${x.id})">${BN.star(b,x.id)}${esc(sh?SG.label(x):x.name)} · ${x.price}</button>`)}`:"";
+  if(!bn&&!svc)return `<div class="box"><b>مفيش خدمات متاحة للحجز دلوقتي</b><div class="m">جرّب تاني بعد شوية${C.cfg.phone?` أو كلّمنا على ${esc(C.cfg.phone)}`:""}.</div></div>`;
+  return bn+svc};
+// تبويب عريس: كروت باقات خط العريس بس (نفس كارت خط العريس اللي في صفحة الحجز)
+TAB.groom=function(b,fm){const L=TAB_groomSvc();
+  if(!L.length)return `<div class="box"><b>قسم خط العريس مش متاح للحجز دلوقتي</b><div class="m">${C.cfg.phone?`كلّمنا على <a href="tel:${esc(C.cfg.phone)}">${esc(C.cfg.phone)}</a> ونظبطهولك.`:"كلّمنا ونظبطهولك."}</div></div>`;
+  return `<div class="gr"><div class="gr-h"><div class="gr-t">خط العريس</div><div class="gr-s">قص ودقن وبشرة وفنش لوك<br>والعريس بيتم من أوله لآخره</div><div class="gr-hr"></div></div><div class="gr-cards">`+
+    L.map(x=>TAB.card({name:x.name,price:Math.round(x.price).toLocaleString("ar-EG"),dur:x.duration_min?TAB_ar(x.duration_min)+" دقيقة":"",
+      bullets:TAB.bullets(x.description),on:(b.s||[]).includes(x.id),click:`tgS(${x.id})`})).join("")+
+    `</div><div class="gr-foot">الأسعار داخل المحل${+C.cfg.outside_fee>0?` · خارج المحل + ${fm(+C.cfg.outside_fee)}`:""}</div></div>`};
+// الوصف المخزّن بيتقري جمل: سطر فيه «:» يبقى عنوان مرحلة، والباقي بنود على «+» — من غير كلام من عندنا
+TAB.bullets=function(d){const out=[];
+  String(d||"").split(/[\n.•]+|\.\s+/).map(x=>x.trim()).filter(Boolean).forEach(sn=>{
+    const i=sn.indexOf(":");
+    if(i>0){out.push({lbl:sn.slice(0,i).trim()});sn=sn.slice(i+1)}
+    else if(!sn.includes("+")&&sn.length<=20){out.push({lbl:sn});return}
+    sn.split("+").map(x=>x.trim()).filter(Boolean).forEach(t=>out.push({t}))});
+  return out};
+TAB.card=function(o){const li=x=>x.lbl?`<li class="lbl">${esc(TAB_ar(x.lbl))}</li>`:`<li${(x.t||"").length>22?' class="w"':''}>${esc(TAB_ar(x.t))}</li>`;
+  return `<button type="button" class="gr-card${o.on?" sel":""}" onclick="${o.click}" aria-pressed="${o.on?"true":"false"}">`+
+    `<div class="gr-hd"><div class="gr-name">${esc(o.name)}</div><div class="gr-pr">`+
+      `<div class="gr-price"><span class="gr-tick">✓</span>${o.from?'<span class="gr-from">من</span>':""}${o.price}<i>${esc(C.cfg.currency)}</i></div>`+
+      (o.dur?`<div class="gr-dur">${o.dur}</div>`:"")+`</div></div>`+
+    (o.bullets&&o.bullets.length?`<ul class="gr-b">${o.bullets.map(li).join("")}</ul>`:"")+
+    (o.foot?`<div class="gr-foot-r">${o.foot}</div>`:"")+`</button>`};
+
 V.book=async()=>{if(!C.cfg.booking_open)return put(`<h1>احجز دورك</h1><p class="m">الحجز متوقف حاليًا.</p>`);
 const{data}=await sb.from("services").select("*").eq("active",true).order("id");C.sv=data||[];await BN.load(sb);C.b=C.b||{s:[],bd:null,barber:undefined,day:0,period:null};drawBk()};
 
@@ -21,7 +79,7 @@ async function addDep(){const n=(await askInput("اسم الشخص (ابن/أخ.
 async function remDep(){const id=C.b&&C.b.for;if(!id||!await askConfirm("تمسح الشخص ده؟"))return;const{error}=await sb.rpc("remove_dependent",{p_id:id});if(error)return toast(error.message);C.b.for=null;await loadDeps()}
 function drawBk(){if(C.deps===undefined)loadDeps();if(C.myco===undefined){C.myco=null;coMy().then(()=>{if(C.myco&&typeof tab!="undefined"&&tab=="book")drawBk()})}const b=C.b,days=bkDays(),sv0=C.sv.filter(x=>b.s.includes(x.id)),dur0=sv0.reduce((a,x)=>a+(+x.duration_min||0),0);if(b.day>=days.length){b.day=0;b.period=null;b.barber=undefined}
 if(b.urgent)return drawUrg();
-put(`<div class="booking-hero"><div class="hello">أهلاً ${esc((me.full_name||"").split(" ")[0])}</div><h1>احجز دورك</h1><div class="booking-badges"><span class="tag">${sv0.length?num(sv0.length)+" خدمة":"اختار خدماتك"}</span>${dur0?`<span class="tag">~${num(dur0)} دقيقة</span>`:""}</div></div>${C.cfg.urgent_enabled!==false?`<button class="row premium-cta" style="cursor:pointer;width:100%;text-align:right;border-color:var(--red)" onclick="C.b.urgent=1;C.b.barber=undefined;drawBk()"><div><b>⚡ محتاج تدخل دلوقتي؟ (دخول مستعجل)</b><div class="m">بتدخل بعد اللي على الكرسي مباشرة بعد موافقة الصالون · الخدمة بـ ×${+C.cfg.urgent_multiplier||2}</div></div></button>`:""}${coBanner()}${BN.html(b,"tgB",fm)}${+C.cfg.outside_fee>0?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0"><button class="chip ${b.out?"":"sel"}" style="justify-content:center;min-height:44px" onclick="C.b.out=0;drawBk()"><b>🏪 داخل المحل</b></button><button class="chip ${b.out?"sel":""}" style="justify-content:center;min-height:44px" onclick="C.b.out=1;drawBk()"><b>🏠 خارج المحل</b><span class="m">+ ${fm(+C.cfg.outside_fee)}</span></button></div>`:""}<h2>الخدمات <span class="m" style="color:${b.s.length?"var(--mute)":"var(--red)"}">${b.s.length?"✓ اخترت "+b.s.length:"(لازم تختار خدمة واحدة على الأقل)"}</span></h2>${SG.render(C.sv,b.s,(x,s,sh)=>`<button class="chip ${s?"sel":""}" onclick="tgS(${x.id})">${BN.star(b,x.id)}${esc(sh?SG.label(x):x.name)} · ${x.price}</button>`)}${BN.summary(b,C.sv,fm,"drawBk")}${b.out&&+C.cfg.outside_fee>0?`<div class="row"><span>🏠 خدمة خارج المحل</span><b>+ ${fm(+C.cfg.outside_fee)}</b></div>`:""}
+put(`<div class="booking-hero"><div class="hello">أهلاً ${esc((me.full_name||"").split(" ")[0])}</div><h1>احجز دورك</h1><div class="booking-badges"><span class="tag">${sv0.length?num(sv0.length)+" خدمة":"اختار خدماتك"}</span>${dur0?`<span class="tag">~${num(dur0)} دقيقة</span>`:""}</div></div>${C.cfg.urgent_enabled!==false?`<button class="row premium-cta" style="cursor:pointer;width:100%;text-align:right;border-color:var(--red)" onclick="C.b.urgent=1;C.b.barber=undefined;drawBk()"><div><b>⚡ محتاج تدخل دلوقتي؟ (دخول مستعجل)</b><div class="m">بتدخل بعد اللي على الكرسي مباشرة بعد موافقة الصالون · الخدمة بـ ×${+C.cfg.urgent_multiplier||2}</div></div></button>`:""}${TAB.bar(b)}${coBanner()}${+C.cfg.outside_fee>0?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0"><button class="chip ${b.out?"":"sel"}" style="justify-content:center;min-height:44px" onclick="C.b.out=0;drawBk()"><b>🏪 داخل المحل</b></button><button class="chip ${b.out?"sel":""}" style="justify-content:center;min-height:44px" onclick="C.b.out=1;drawBk()"><b>🏠 خارج المحل</b><span class="m">+ ${fm(+C.cfg.outside_fee)}</span></button></div>`:""}${TAB.other(b)}${TAB.body(b,fm)}${BN.summary(b,C.sv,fm,"drawBk")}${b.out&&+C.cfg.outside_fee>0?`<div class="row"><span>🏠 خدمة خارج المحل</span><b>+ ${fm(+C.cfg.outside_fee)}</b></div>`:""}
 ${depBox()}<h2>اليوم</h2><div class="chips">${days.map(x=>`<button class="chip ${b.day==x.i?"sel":""}" ${x.off?"disabled":""} onclick="C.b.day=${x.i};C.b.period=null;C.b.barber=undefined;drawBk()">${x.l}</button>`).join("")}</div>
 <h2>الفترة</h2><div class="chips">${PERIODS.map(p=>`<button class="chip ${b.period==p[0]?"sel":""}" ${b.day==0&&new Date().getHours()>=p[3]?"disabled":""} onclick="C.b.period='${p[0]}';C.b.barber=undefined;drawBk()">${p[1]} <span class="m">${p[2]}</span></button>`).join("")}</div><div id="bl"></div>`);if(b.period)loadBarbers()}
 
