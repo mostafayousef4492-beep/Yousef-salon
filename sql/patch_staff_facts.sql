@@ -38,6 +38,24 @@ end $$;
 revoke all on function public.count_run_log(text, int) from public, anon, authenticated;
 grant execute on function public.count_run_log(text, int) to authenticated;
 
+-- ================================================================ ١ب) مهمة المساعدين اللي بتظهر بس لما تكون حقيقية
+-- «أصناف تحت الحد الأدنى» مش شيك ليست ثابتة: بتظهر للمساعد بس في اليوم اللي فيه صنف فعلاً تحت الحد،
+-- وبتتقفل لما يعلّمها والمسئول يأكّدها (زي باقي مهام المساعدين).
+alter table public.staff_ch_defs add column if not exists cond text;
+
+create or replace function public.p_sw_task_ok(d public.staff_ch_defs, p_staff uuid, p_role text, p_day date)
+returns boolean language sql stable security definer set search_path to 'public' as $$
+  select d.active
+     and (case when d.staff_id is not null then d.staff_id = p_staff else (d.role = 'all' or d.role = p_role) end)
+     and (d.days is null or cardinality(d.days) = 0 or extract(dow from p_day)::int = any(d.days))
+     and (d.cond is null
+          or (d.cond = 'low_stock' and exists (select 1 from products p where p.active and not p.archived and p.stock <= p.min_stock))) $$;
+revoke all on function public.p_sw_task_ok(public.staff_ch_defs, uuid, text, date) from public, anon, authenticated;
+
+insert into public.staff_ch_defs(title, role, sort, active, cond)
+select 'أصناف تحت الحد الأدنى — بلّغ المسئول', 'assistant', 4, true, 'low_stock'
+ where not exists (select 1 from public.staff_ch_defs where cond = 'low_stock');
+
 -- ================================================================ ٢) مهام الحلاقين من الفواتير
 alter table public.staff_ch_defs add column if not exists verify text;
 
