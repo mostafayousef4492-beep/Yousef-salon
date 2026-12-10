@@ -16,6 +16,10 @@ begin
   end if;
 end $$;
 
+-- ٢ب) مهمة «أصناف تحت الحد الأدنى» للمساعدين
+delete from public.staff_ch_defs where cond = 'low_stock';
+alter table public.staff_ch_defs drop column if exists cond;
+
 -- ٣) أرقام الحلاقين
 drop function if exists public.p_sw_verify(public.staff_ch_defs, uuid, date);
 alter table public.staff_ch_defs drop column if exists verify;
