@@ -11,14 +11,16 @@ V.swh=async function(){put(`<h1>مهامي النهارده</h1><p class="m">ب�
   const{data:d,error}=await sb.rpc("staff_ch_me");
   if(error)return put(`<h1>مهامي النهارده</h1><p class="m">${swNeed(error)}</p>`);
   if(!d||(!d.on&&!d.tasks_on))return put(`<h1>مهامي النهارده</h1><p class="m">المهام اليومية مش شغّالة دلوقتي.</p>`);
-  SWH.me=d;let pend=[];
+  SWH.me=d;let pend=[],MG=[];
   if(isAdm(me)||can("use_pos")){const r=await sb.rpc("staff_ch_pending");if(!r.error)pend=r.data||[]}
+  try{const r=await sb.rpc("mgr_my");if(!r.error)MG=((r.data||{}).list)||[]}catch(e){}
   const LS=d.list||[],dn=LS.filter(x=>x.status=="confirmed"||x.status=="spun").length,wait=!d.checked_in&&!isAdm(me);
   put(`<h1>مهامي النهارده</h1><p class="m">${wait?"سجّل حضورك الأول وبعدها علّم المهام اللي خلّصتها. ":""}خلّص المهمة وادوس «خلّصت»، والمدير أو الكاشير بيأكّدها${d.on?"، وبعدها تلفّ العجلة":""}.</p>
 ${LS.length?`<div class="box"><div class="row"><div><b>تقدّمك النهارده</b><div class="m">${dn} من ${LS.length} اتأكّدوا</div></div><b style="font-size:22px">${dn}/${LS.length}</b></div></div>`:""}
 ${d.on?`<div class="box"><div class="row"><div><b>نقاطي</b><div class="m">لفات النهارده المتاحة: ${swN(d.spins_left)}</div></div><b style="font-size:22px">${swN(d.points)}</b></div></div>`:""}
 <h2>مهام النهارده</h2>${LS.length?LS.map(x=>{const s=x.status?SW_ST[x.status]:null;
   return `<div class="row"><div><b>${esc(x.title)}</b>${x.mine?` <span class="tag">ليك أنت</span>`:""}${x.status=="spun"&&x.prize?`<div class="m">الجايزة: ${esc(x.prize)}</div>`:""}</div>${!x.status?`<button class="btn s" ${wait?"disabled":""} onclick="swClaim(${x.def_id})">خلّصت ✅</button>`:x.status=="confirmed"?(d.on?`<button class="btn s" onclick="swSpin(${x.log_id})" ${d.spins_left>0?"":"disabled"}>🎡 لفّ</button>`:`<span class="ok">اتأكّدت ✓</span>`):`<span class="${s[1]}">${d.on?s[0]:s[0].replace(" — لفّ العجلة","")}</span>`}</div>`}).join(""):`<p class="m">مفيش مهام ليك النهارده.</p>`}
+${MG.length?`<h2>حاجات محتاجة منك</h2>${MG.map(x=>`<div class="row"><div><b>${esc(x.title)}</b>${x.detail?`<div class="m">${esc(x.detail)}</div>`:""}${x.status=="open"&&x.evidence&&mgrEv(x.evidence)?`<div class="m" style="color:var(--red)">${mgrEv(x.evidence)}</div>`:""}</div>${x.status=="open"?`<button class="btn s" onclick="mgrDone(${x.id})">خلّصت ✅</button>`:`<span class="ok">اتأكّدت ✓</span>`}</div>`).join("")}`:""}
 ${pend.length?`<h2>مستنية تأكيدك</h2>${pend.map(x=>`<div class="row"><div><b>${esc(x.staff)}</b><div class="m">${esc(x.title)}</div></div><div><button class="btn s" onclick="swDecide(${x.id},true)">أكّد</button> <button class="btn s g" onclick="swDecide(${x.id},false)">ارفض</button></div></div>`).join("")}`:""}
 ${d.on?`<h2>جوايز النقاط</h2>${(d.rewards||[]).length?d.rewards.map(x=>`<div class="row"><div><b>${esc(x.label)}</b><div class="m">${swN(x.cost)} نقطة</div></div><button class="btn s g" ${d.points>=x.cost?"":"disabled"} onclick="swRedeem(${x.id},'${esc(x.label).replace(/'/g,"")}')">استبدل</button></div>`).join(""):`<p class="m">مفيش جوايز متاحة دلوقتي.</p>`}
 ${(d.redeems||[]).length?`<div class="m" style="margin-top:8px">آخر طلباتك: ${d.redeems.map(r=>esc(r.label)+" ("+({pending:"مستني",done:"اتسلّم",rejected:"اترفض ورجعت نقاطك"}[r.status])+")").join(" · ")}</div>`:""}`:""}`)};
@@ -28,6 +30,10 @@ async function tkAuto(){try{if(!me||!me.id||isAdm(me))return;const k="tk_auto_"+
   const{data:d,error}=await sb.rpc("staff_ch_me");if(error||!d||!d.tasks_on||!d.checked_in)return;
   if(!(d.list||[]).some(x=>!x.status))return;localStorage.setItem(k,"1");go("swh")}catch(e){}}
 (function w(n){if(window.me&&me.id)setTimeout(tkAuto,1200);else if(n<25)setTimeout(()=>w(n+1),1000)})(0);
+
+const mgrEv=e=>!e?"":e.invoices!=null?(e.invoices+" فاتورة من غير عميل"):e.tickets!=null?(e.tickets+" تذكرة لسه مفتوحة"):e.items!=null?(e.items+" صنف تحت الحد الأدنى"):e.closed_at?"اليوم لسه مفتوح":"";
+async function mgrDone(id){const{data,error}=await sb.rpc("mgr_done",{p_id:id});if(error)return toast(error.message);
+  toast(data&&data.status=="confirmed"?"اتأكّد ✓":data&&data.status=="open"?"لسه فيه: "+mgrEv(data.evidence):"اتسجّلت");V.swh()}
 
 async function swClaim(id){const{error}=await sb.rpc("staff_ch_claim",{p_def:id});error?toast(error.message):(toast("اتسجّل، مستني تأكيد المدير أو الكاشير"),V.swh())}
 async function swDecide(id,ok){const{error}=await sb.rpc("staff_ch_decide",{p_log:id,p_ok:ok});error?toast(error.message):(toast(ok?"اتأكّد ✓":"اترفض"),V.swh())}
