@@ -3,20 +3,26 @@
 
 const TKM={sel:"all",defs:[],staff:[],log:[],days:[]};
 const TKM_DAYS=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+const tkmHrs=h=>{h=+h||0;return h<1?"أقل من ساعة":Math.round(h)+" ساعة"};
 const tkmDays=d=>!d||!d.length||d.length==7?"كل يوم":d.map(i=>TKM_DAYS[i]).join(" · ");
 const tkmErr=e=>/staff_ch_|staff_id|42P01|PGRST205|42703/.test((e.code||"")+" "+(e.message||""))?"الميزة لسه مش متفعّلة: شغّل patch_staff_wheel.sql وبعده patch_staff_tasks.sql في Supabase.":esc(e.message||"");
 
 V.tkm=async()=>{put(`<h1>مهام الموظفين</h1><p class="m">بنحمّل...</p>`);
-  const[a,p,l]=await Promise.all([sb.from("staff_ch_defs").select("*").order("sort").order("id"),sb.from("profiles").select("id,full_name,role").in("role",["barber","assistant","cashier","manager"]).order("full_name"),sb.from("staff_ch_log").select("def_id,staff_id,status").eq("day",bizToday())]);
+  const[a,p,l,b]=await Promise.all([sb.from("staff_ch_defs").select("*").order("sort").order("id"),sb.from("profiles").select("id,full_name,role").in("role",["barber","assistant","cashier","manager"]).order("full_name"),sb.from("staff_ch_log").select("def_id,staff_id,status").eq("day",bizToday()),sb.rpc("mgr_board")]);
   if(a.error)return put(`<h1>مهام الموظفين</h1><p class="m">${tkmErr(a.error)}</p>`);
   TKM.defs=a.data||[];TKM.staff=p.data||[];TKM.log=l.data||[];TKM.days=[0,1,2,3,4,5,6];
+  TKM.board=(!b||b.error)?null:(b.data||null);
   if(TKM.sel!="all"&&!TKM.staff.some(x=>x.id==TKM.sel))TKM.sel="all";tkmDraw()};
 
 function tkmDraw(){const S=TKM.staff,D=TKM.defs,sel=TKM.sel,own=id=>D.filter(x=>x.staff_id==id),shared=D.filter(x=>!x.staff_id);
   const prog=id=>{const L=own(id).filter(x=>x.active);if(!L.length)return"";const dn=TKM.log.filter(g=>g.staff_id==id&&(g.status=="confirmed"||g.status=="spun")&&L.some(x=>x.id==g.def_id)).length;return` <span class="tag">${dn}/${L.length}</span>`};
   const chip=(k,t,x)=>`<button class="chip ${sel==k?"sel":""}" onclick="tkmPick('${k}')">${esc(t)}${x||""}</button>`;
   const row=x=>`<div class="box" style="margin:6px 0"><div class="row" style="align-items:center;gap:6px"><div style="flex:1"><b ${x.active?"":'style="opacity:.5;text-decoration:line-through"'}>${esc(x.title)}</b><div class="m">${tkmDays(x.days)}${x.staff_id?"":" · "+({all:"كل الموظفين",barber:"الصنايعية",assistant:"المساعدين"}[x.role]||"")}</div></div><button class="btn s g" onclick="tkmToggle(${x.id},${!x.active})">${x.active?"إيقاف":"تشغيل"}</button><button class="btn s g" onclick="tkmEdit(${x.id})">تعديل</button><button class="btn s g" onclick="tkmDel(${x.id})">مسح</button></div></div>`;
-  let h=`<h1>مهام الموظفين</h1><p class="m">اختار الموظف وحط له المهام اللي مطلوبة منه كل يوم. بتظهر له أول ما يسجّل حضوره، والمدير أو الكاشير بيأكّدها.</p>
+  let h=`<h1>مهام الموظفين</h1><p class="m">اختار الموظف وحط له المهام اللي مطلوبة منه كل يوم. بتظهر له أول ما يسجّل حضوره، والمدير أو الكاشير بيأكّدها.</p>`;
+  const B=TKM.board;
+  if(B){const OP=(B.list||[]).filter(x=>x.status=="open");
+    h+=`<h2>اللي لسه مفتوح عند الفريق${B.late?` · <span style="color:var(--red)">${B.late} متأخر</span>`:""}</h2>`+(OP.length?OP.map(x=>`<div class="box" style="margin:6px 0"><div class="row" style="align-items:center;gap:6px"><div style="flex:1"><b>${esc(x.title)}</b><div class="m">${esc(x.who)}${x.late?` · <span style="color:var(--red)">متأخر</span>`:""} · فاتح من ${tkmHrs(x.hours_open)}</div>${x.detail?`<div class="m">${esc(x.detail)}</div>`:""}${x.evidence?`<div class="m" style="color:var(--red)">${esc(String(x.evidence))}</div>`:""}</div></div></div>`).join(""):`<p class="m">مفيش حاجة مفتوحة — كل حاجة اتقفلت.</p>`)}
+  h+=`<h1 style="margin-top:14px">خطة المهام الأسبوعية</h1><p class="m">دي المهام اللي بتتكرر كل يوم أو في أيام معيّنة.</p>
 <div class="chips">${chip("all","مهام عامة")}${S.map(x=>chip(x.id,x.full_name,prog(x.id))).join("")}</div>`;
   if(sel=="all"){h+=`<h2>مهام عامة (لكل الموظفين حسب الدور)</h2>${shared.length?shared.map(row).join(""):`<p class="m">مفيش مهام عامة.</p>`}`}
   else{const u=S.find(x=>x.id==sel),L=own(sel);h+=`<h2>مهام ${esc(u?u.full_name:"")}</h2>${L.length?L.map(row).join(""):`<p class="m">مفيش مهام لـ${esc(u?u.full_name:"الموظف")} لسه. ضيف من تحت.</p>`}`;
