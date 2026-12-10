@@ -138,6 +138,14 @@ srv.psql("insert into app_settings(key, value) values ('staff_wheel_assistant','
 show("16) المفتاح بيفتحها للمساعد", val("select staff_ch_me()->>'on'", ASSIST), "true")
 show("   والحلاق لسه شغّالة", val("select staff_ch_me()->>'on'", A), "true")
 
+
+# ---------------- 18-19) مهمة المساعد اللي بتظهر لما تكون حقيقية ----------------
+srv.psql("update products set stock = min_stock + 10;")
+show("18) مفيش صنف ناقص: مهمة المساعد مش ظاهرة", val("select count(*) from jsonb_array_elements(staff_ch_me()->'list') l where l->>'title' like 'أصناف تحت%%'", ASSIST), 0)
+srv.psql("update products set stock = min_stock where id = (select min(id) from products);")
+show("19) صنف نزل تحت الحد: المهمة ظهرت", val("select count(*) from jsonb_array_elements(staff_ch_me()->'list') l where l->>'title' like 'أصناف تحت%%'", ASSIST), 1)
+show("   والحلاق مش شايفها", val("select count(*) from jsonb_array_elements(staff_ch_me()->'list') l where l->>'title' like 'أصناف تحت%%'", A), 0)
+
 priv = srv.psql("""select string_agg(p.proname||':'||r.rolname||'='||has_function_privilege(r.rolname, p.oid, 'EXECUTE')::text, ' ')
   from pg_proc p, pg_roles r where p.pronamespace='public'::regnamespace
    and p.proname in ('count_run_log','p_sw_verify','staff_ch_claim') and r.rolname in ('anon','authenticated')""") or ""
