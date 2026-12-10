@@ -47,6 +47,13 @@ begin
     return jsonb_build_object('ok', v_bad = 0, 'evidence', jsonb_build_object('invoices', v_bad,
       'nos', coalesce((select jsonb_agg(i.no order by i.no) from invoices i where i.barber_id = p_staff and i.created_at >= f and i.created_at < t and i.customer_id is null), '[]'::jsonb)));
 
+  elsif p_kind = 'winback' then
+    select count(*) into v_bad from winback_log w where (w.sent_at at time zone tz)::date = p_day;
+    return jsonb_build_object('ok', v_bad > 0, 'evidence', jsonb_build_object('sent', v_bad));
+
+  elsif p_kind = 'cleanliness' then
+    return jsonb_build_object('ok', true, 'evidence', jsonb_build_object('by', 'المسئول'));
+
   elsif p_kind = 'low_stock' then
     select count(*) into v_bad from products p where p.active and not p.archived and p.stock <= p.min_stock;
     return jsonb_build_object('ok', v_bad = 0, 'evidence', jsonb_build_object('items', v_bad,
@@ -69,9 +76,13 @@ end $$;
 -- ------------------------------------------------------------------ توليد المهام
 create or replace function public.mgr_scan_core(p_day date default null)
 returns int language plpgsql security definer set search_path to 'public' as $$
-declare v_day date := coalesce(p_day, biz_today()); v_n int := 0; r record; v_add int;
+declare v_day date := coalesce(p_day, biz_today()); v_n int := 0; r record; v_add int; v_sup uuid; v_lapsed int;
 begin
   if not p11_cfg_bool('mgr_tasks_on', true) then return 0; end if;
+  -- المسئول: المدير اللي فعلاً بيبعت للزباين (آخر واحد بعت)، ولو مفيش حد يبقى أول مدير
+  select p.id into v_sup from public.profiles p where p.role::text = 'manager'
+   order by (select max(w.sent_at) from public.winback_log w where w.sent_by = p.id) desc nulls last,
+            p.created_at nulls last limit 1;
 
   -- 1) اقفل اليوم بجرد الدرج (لصاحب المحل) — بس لو اليوم مفتوح وفيه شغل
   if exists (select 1 from business_days b where b.day = v_day and b.closed_at is null)
@@ -112,6 +123,26 @@ begin
       get diagnostics v_add = row_count; v_n := v_n + v_add;
     end if;
   end loop;
+
+  -- 7) المسئول: النضافة، والزباين اللي بقالهم فترة مجابوش
+  if v_sup is not null and exists (select 1 from business_days b where b.day = v_day and b.closed_at is null) then
+    if exists (select 1 from staff_ch_defs d where d.active and d.role = 'assistant') then
+      insert into public.mgr_tasks(day, staff_id, role, kind, title, detail, ref, auto_ok)
+      values (v_day, v_sup, 'manager', 'cleanliness', 'اتأكد إن النضافة اتعملت',
+              'مهام النضافة عند المساعدين — اتأكد إنها اتعملت النهاردة', v_day::text, false)
+      on conflict do nothing;
+      get diagnostics v_add = row_count; v_n := v_n + v_add;
+    end if;
+    select count(*) into v_lapsed from (select c.id from customers c join invoices i on i.customer_id = c.id
+                                          group by c.id having max(i.created_at) < now() - interval '60 days') q;
+    if v_lapsed > 0 then
+      insert into public.mgr_tasks(day, staff_id, role, kind, title, detail, ref, auto_ok)
+      values (v_day, v_sup, 'manager', 'winback', 'ابعت للزباين اللي بقالهم فترة مجابوش',
+              v_lapsed::text || ' زبون بقالهم أكتر من 60 يوم — ابعتلهم من صفحة «رجوع العملاء»', v_day::text, true)
+      on conflict do nothing;
+      get diagnostics v_add = row_count; v_n := v_n + v_add;
+    end if;
+  end if;
 
   -- 4) أصناف وصلت للحد الأدنى (لصاحب المحل/المخزون)
   if exists (select 1 from products p where p.active and not p.archived and p.stock <= p.min_stock) then
