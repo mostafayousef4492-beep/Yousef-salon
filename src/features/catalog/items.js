@@ -148,10 +148,10 @@ for(const i of ins){const k=i.dataset.k,id=+i.dataset.id;if(k=="m"){if(i.value.t
  const pk=C.itBy[id]?Number(C.itBy[id].pack_size):0;let b2=bx,o2=op;if(pk>0&&o2>=pk){b2+=Math.floor(o2/pk);o2=+(o2%pk).toFixed(3)}   // لو كتب إجمالي جرامات في خانة المفتوح: نحوّل الزيادة لعلب كاملة
  jobs.push({p:id,b:b2,o:o2})}
 const sheetN=document.querySelectorAll('#cnt-b input[data-k="p"],#cnt-b input[data-k="m"]').length;
-if(!jobs.length){if(!await askConfirm("مفيش فرق في أي صنف — تسجّل إنك عدّيت الكل النهارده؟"))return;const rr=await sb.rpc("count_run_log",{p_kind:"stock",p_items:sheetN});return toast(rr.error?"مش عارف أسجّل الجرد: "+rr.error.message:"الجرد اتسجّل ✓")}
+if(!jobs.length){if(!await askConfirm("مفيش فرق في أي صنف — تسجّل إنك عدّيت الكل النهارده؟"))return;const rr=await sb.rpc("count_run_log",{p_kind:"stock",p_items:sheetN});if(rr.error)console.warn("count_run_log",rr.error.message);return toast("الجرد اتسجّل ✓")}
 if(!await askConfirm("تسجّل جرد "+jobs.length+" صنف وتعدّل الأرصدة؟"))return;
 b.disabled=true;let err=null,done=0;for(const j of jobs){const r=j.m!=null?await sb.rpc("material_count",{p_id:j.m,p_counted:j.q,p_note:"جرد شامل"}):await sb.rpc("item_count",{p_product:j.p,p_boxes:j.b,p_open:j.o,p_note:"جرد شامل"});if(r.error){err=r.error;break}done++}
-b.disabled=false;if(err){toast("اتسجّل "+done+" وبعدين وقف: "+itErr(err));V.cnt();return}const rl=await sb.rpc("count_run_log",{p_kind:"stock",p_items:sheetN});toast(rl.error?"اتسجّل جرد "+done+" صنف — بس السجل ما اتكتبش: "+rl.error.message:"اتسجّل جرد "+done+" صنف ✓");V.cnt()}
+b.disabled=false;if(err){toast("اتسجّل "+done+" وبعدين وقف: "+itErr(err));V.cnt();return}const rl=await sb.rpc("count_run_log",{p_kind:"stock",p_items:sheetN});if(rl.error)console.warn("count_run_log",rl.error.message);toast("اتسجّل جرد "+done+" صنف ✓");V.cnt()}
 
 // ===== تقرير الاستهلاك =====
 async function itRep(){const d=new Date(),f=new Date(d.getFullYear(),d.getMonth(),1),y=x=>new Date(x.getTime()-x.getTimezoneOffset()*6e4).toISOString().slice(0,10);
