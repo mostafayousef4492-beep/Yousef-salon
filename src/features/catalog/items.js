@@ -106,7 +106,7 @@ C.itBusy=0;b.disabled=false;if(error)return toast(itErr(error));svcClose();toast
 async function itCount(id){if(C.itBusy)return;const x=(C.stk||[]).find(a=>a.id==id);if(!x)return;const mm=C.itBy[x.id];
 const b=matQ(await askInput("عدد العلب الكاملة الموجودة من «"+x.name+"»\nالنظام شايف: "+x.stock,String(x.stock)));if(b===null)return;if(!(b>=0)||!Number.isInteger(b))return toast("عدد العلب لازم رقم صحيح");
 let o=0;if(mm){o=matQ(await askInput("كام "+mm.unit+" في العلبة المفتوحة؟ (0 لو مفيش)\nالنظام شايف: "+matFm(mm.open_qty),String(matFm(mm.open_qty))));if(o===null)return;if(!(o>=0))return toast("الكمية غلط")}
-C.itBusy=1;const{error}=await sb.rpc("item_count",{p_product:id,p_boxes:b,p_open:o,p_note:"جرد"});C.itBusy=0;error?toast(itErr(error)):(toast("اتسجّل الجرد ✓"),itRe())}
+C.itBusy=1;const{error}=await sb.rpc("item_count",{p_product:id,p_boxes:b,p_open:o,p_note:"جرد"});C.itBusy=0;if(error)return toast(itErr(error));await sb.rpc("count_run_log",{p_kind:"stock",p_items:1});toast("اتسجّل الجرد ✓");itRe()}
 
 // ===== صرف للمحل =====
 async function itIssue(mid){if(C.itBusy)return;const m=(C.mat||[]).find(a=>a.id==mid);if(!m)return;
@@ -116,7 +116,7 @@ C.itBusy=1;const{data,error}=await sb.rpc("item_issue",{p_material:mid,p_qty:q,p
 
 async function itShop(mid){if(C.itBusy)return;const m=(C.mat||[]).find(a=>a.id==mid);if(!m)return;
 const q=matQ(await askInput("كام "+m.unit+" فعليًا موجودين من «"+m.name+"» في المحل دلوقتي؟\nالمسجّل: "+matFm(m.shop_qty||0),""));if(q===null)return;if(!(q>=0))return toast("الرقم غلط");
-C.itBusy=1;const{error}=await sb.rpc("item_shop_count",{p_material:mid,p_qty:q,p_note:null});C.itBusy=0;error?toast(itErr(error)):(toast("اتظبط رصيد المحل ✓"),itRe())}
+C.itBusy=1;const{error}=await sb.rpc("item_shop_count",{p_material:mid,p_qty:q,p_note:null});C.itBusy=0;if(error)return toast(itErr(error));await sb.rpc("count_run_log",{p_kind:"shop",p_items:1});toast("اتظبط رصيد المحل ✓");itRe()}
 
 // ===== مسح =====
 async function itDel(id){if(C.itBusy)return;const x=(C.stk||[]).find(a=>a.id==id);if(!x)return;
@@ -147,10 +147,11 @@ for(const i of ins){const k=i.dataset.k,id=+i.dataset.id;if(k=="m"){if(i.value.t
  if(!(bx>=0)||!Number.isInteger(bx))return toast("عدد العلب لازم رقم صحيح");if(!(op>=0))return toast("كمية المفتوح غلط");
  const pk=C.itBy[id]?Number(C.itBy[id].pack_size):0;let b2=bx,o2=op;if(pk>0&&o2>=pk){b2+=Math.floor(o2/pk);o2=+(o2%pk).toFixed(3)}   // لو كتب إجمالي جرامات في خانة المفتوح: نحوّل الزيادة لعلب كاملة
  jobs.push({p:id,b:b2,o:o2})}
-if(!jobs.length)return toast("مفيش تغيير")
+const sheetN=document.querySelectorAll('#cnt-b input[data-k="p"],#cnt-b input[data-k="m"]').length;
+if(!jobs.length){if(!await askConfirm("مفيش فرق في أي صنف — تسجّل إنك عدّيت الكل النهارده؟"))return;const rr=await sb.rpc("count_run_log",{p_kind:"stock",p_items:sheetN});return toast(rr.error?"مش عارف أسجّل الجرد: "+rr.error.message:"الجرد اتسجّل ✓")}
 if(!await askConfirm("تسجّل جرد "+jobs.length+" صنف وتعدّل الأرصدة؟"))return;
 b.disabled=true;let err=null,done=0;for(const j of jobs){const r=j.m!=null?await sb.rpc("material_count",{p_id:j.m,p_counted:j.q,p_note:"جرد شامل"}):await sb.rpc("item_count",{p_product:j.p,p_boxes:j.b,p_open:j.o,p_note:"جرد شامل"});if(r.error){err=r.error;break}done++}
-b.disabled=false;if(err){toast("اتسجّل "+done+" وبعدين وقف: "+itErr(err));V.cnt();return}toast("اتسجّل جرد "+done+" صنف ✓");V.cnt()}
+b.disabled=false;if(err){toast("اتسجّل "+done+" وبعدين وقف: "+itErr(err));V.cnt();return}const rl=await sb.rpc("count_run_log",{p_kind:"stock",p_items:sheetN});toast(rl.error?"اتسجّل جرد "+done+" صنف — بس السجل ما اتكتبش: "+rl.error.message:"اتسجّل جرد "+done+" صنف ✓");V.cnt()}
 
 // ===== تقرير الاستهلاك =====
 async function itRep(){const d=new Date(),f=new Date(d.getFullYear(),d.getMonth(),1),y=x=>new Date(x.getTime()-x.getTimezoneOffset()*6e4).toISOString().slice(0,10);
