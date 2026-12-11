@@ -44,9 +44,10 @@ TAB.body=function(b,fm){const t=b.tb||"n";
     return bn||`<div class="box"><b>مفيش باقات في تبويب VIP دلوقتي</b><div class="m">الباقات اللي من ${fm(TAB_TH())} وفوق بتظهر هنا. الباقي في تبويب «عميل عادي».</div><button class="btn g s" style="margin-top:8px" onclick="C.b.tb='n';drawBk()">شوف باقات عميل عادي</button></div>`}
   // عميل عادي: كل خدمة لوحدها + الباقات لحد العتبة
   const sv=(C.sv||[]).filter(x=>(x.category||"")!==GROOM),bn=L.length?BN.html(b,"tgB",fm,L):"";
+  const topc=SG.top(sv,b.s,C.cfg.currency,C.topSvc,C.myTop);
   const svc=sv.length?`<h2>الخدمات <span class="m" style="color:${b.s.length?"var(--mute)":"var(--red)"}">${b.s.length?"✓ اخترت "+b.s.length:"(لازم تختار خدمة واحدة على الأقل)"}</span></h2>${TAB.svcList(sv,b)}`:"";
   if(!bn&&!svc)return `<div class="box"><b>مفيش خدمات متاحة للحجز دلوقتي</b><div class="m">جرّب تاني بعد شوية${C.cfg.phone?` أو كلّمنا على ${esc(C.cfg.phone)}`:""}.</div></div>`;
-  return bn+svc};
+  return bn+topc+svc};
 // تبويب عريس: كروت باقات خط العريس بس (نفس كارت خط العريس اللي في صفحة الحجز)
 // عدد الزيارات: من الوصف لو مكتوب فيه، وإلا عدد المراحل اللي بينها • — مفيش رقم من عندنا
 TAB_visits=function(d){const s=String(d||"");
@@ -86,7 +87,9 @@ TAB.card=function(o){const li=x=>x.lbl?`<li class="lbl">${esc(TAB_ar(x.lbl))}</l
     (o.foot?`<div class="gr-foot-r">${o.foot}</div>`:"")+`</button>`};
 
 V.book=async()=>{if(!C.cfg.booking_open)return put(`<h1>احجز دورك</h1><p class="m">الحجز متوقف حاليًا.</p>`);
-const{data}=await sb.from("services").select("*").eq("active",true).order("id");C.sv=data||[];await BN.load(sb);C.b=C.b||{s:[],bd:null,barber:undefined,day:0,period:null};drawBk()};
+const{data}=await sb.from("services").select("*").eq("active",true).order("id");C.sv=data||[];await BN.load(sb);C.b=C.b||{s:[],bd:null,barber:undefined,day:0,period:null};await loadTop();drawBk()};
+async function loadTop(){C.topSvc=null;C.myTop=null;try{const{data:t,error}=await sb.rpc("top_services",{p_days:90,p_limit:4});if(!error)C.topSvc=(t||[]).map(x=>+x.service_id)}catch(e){}
+try{const{data:h}=await sb.rpc("my_history");const cnt={};(h||[]).filter(x=>x.status=="done").forEach(v=>String(v.services||"").split("+").forEach(n=>{n=n.trim();if(n)cnt[n]=(cnt[n]||0)+1}));const bst=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];const sv=bst&&(C.sv||[]).find(s=>String(s.name).trim()===bst[0]);if(sv)C.myTop=sv.id}catch(e){}}
 
 // ---- حجز لشخص تابع (ابن/أخ من غير موبايل): كل تابع ملف لوحده ----
 async function loadDeps(){C.deps=C.deps||[];try{const{data,error}=await sb.rpc("my_dependents");C.depsOff=!!error;C.deps=error?[]:(data||[])}catch(e){C.depsOff=true}if(C.b)drawBk()}
@@ -190,8 +193,13 @@ const RSN={purchase:"شراء",welcome:"هدية التسجيل",review:"تقي�
 
 async function redeem(id){if(!await askConfirm("تستبدل النقاط دي؟"))return;const{data,error}=await sb.rpc("redeem_reward",{p_reward:id});error?toast(error.message):(toast("كود الكوبون: "+data),V.loy())}
 
-V.menu=async()=>{await coMy();const{data}=await sb.from("services").select("*").eq("active",true).order("category").order("price");C.svcs={};(data||[]).forEach(x=>C.svcs[x.id]=x);const g={};(data||[]).forEach(x=>(g[x.category||"خدمات"]=g[x.category||"خدمات"]||[]).push(x));
-put(`<h1>منيو الخدمات</h1>${coBanner()}<a class="btn s g" href="/catalog" style="display:inline-block;margin-bottom:6px;text-decoration:none">✂ كتالوج القصات</a>`+Object.entries(g).sort((a,b)=>{const O=["الشعر","الدقن","الصبغات","التصفيف","العناية","إضافات"],r=k=>{const i=O.indexOf(k);return i<0?99:i};return r(a[0])-r(b[0])}).map(([k,a])=>`<h2>${({"الشعر":"✂️","الدقن":"🧔","الصبغات":"🎨","التصفيف":"💇","العناية":"🧖","إضافات":"➕"})[k]||""} ${esc(k)}</h2>`+a.map(x=>`<div class="row" role="button" tabindex="0" style="cursor:pointer" onclick="cdSvc(${x.id})"><div><b>${esc(x.name)}</b><div class="m">${esc(x.description||"")} ${x.duration_min} دقيقة</div></div><div style="text-align:left"><b style="color:var(--brass)">${coPrice(x)}</b><br><button class="btn s g" onclick="event.stopPropagation();C.b=C.b||{s:[],barber:undefined,day:0,period:null};C.b.s=[${x.id}];go('book')">احجز</button></div></div>`).join("")).join(""))};
+V.menu=async()=>{await coMy();const{data}=await sb.from("services").select("*").eq("active",true).order("category").order("price");C.svcs={};(data||[]).forEach(x=>C.svcs[x.id]=x);
+const g={};(data||[]).forEach(x=>(g[x.category||"خدمات"]=g[x.category||"خدمات"]||[]).push(x));
+const O=["الشعر","الدقن","الصبغات","التصفيف","العناية","إضافات"],rk=k=>{const i=O.indexOf(k);return i<0?99:i};
+const PAL=["#c9a35a","#4f9d8b","#8a6fd1","#d1785a","#5a86c9","#b0658f","#6fa84f"];
+const tile=x=>`<button type="button" onclick="cdSvc(${x.id})" style="display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:46px;padding:5px 7px;border-radius:10px;border:1px solid var(--line,#2a2f3a);background:rgba(255,255,255,.03);text-align:right;line-height:1.15"><span style="font-size:12px;font-weight:700;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">${esc(x.name)}</span><span style="font-size:11px;opacity:.72">${coPrice(x)}</span></button>`;
+put(`<h1>منيو الخدمات</h1>${coBanner()}<a class="btn s g" href="/catalog" style="display:inline-block;margin-bottom:8px;text-decoration:none">✂ كتالوج القصات</a>`+`<div style="display:flex;flex-direction:column;gap:10px">`+Object.entries(g).sort((a,b)=>rk(a[0])-rk(b[0])).map(([k,a],i)=>SG.sec(k,({"الشعر":"✂️","الدقن":"🧔","الصبغات":"🎨","التصفيف":"💇","العناية":"🧖","إضافات":"➕"})[k]||"•",PAL[i%PAL.length],a.map(tile).join(""))).join("")+`</div>`)};
+
 
 function arrivalBox(s){if(s.barber_arrived===false)return `<div class="box" role="status" style="margin:10px 0"><b>⏳ الصنايعي لسه مجاش</b><div class="m">حجزك متسجّل وفي الطابور، والحالة بتتحدّث لوحدها أول ما يوصل</div></div>`;if(s.barber_arrived===true)return `<div class="box" role="status" style="margin:10px 0"><b>✅ الصنايعي وصل</b></div>`;return ""}
 function drawQ(s){C.qid=s.id;C.qcur=s;const st=s.status,steps=[["مستني دورك",1],["اتنادى عليك",s.called||st!="upcoming"],["وصلت الصالون",st=="checked_in"||st=="in_service"],["بدأت الخدمة",st=="in_service"],["خلصت — ادفع عند الكاشير",s.finished]];
