@@ -37,10 +37,20 @@ const bday=!p.birthday_enabled?"":p.can_claim_birthday?`<div class="box hm-gift"
 C.rws={};C.lc=c;(rws||[]).forEach(x=>C.rws[x.id]=x);const RW=(rws||[]).slice().sort((a,b)=>a.cost-b.cost),nr=RW.find(x=>x.cost>c.points)||null,okr=!nr&&RW.length?RW[RW.length-1]:null,
 nextRw=nr?`<div class="box hm-rw" role="button" tabindex="0" style="cursor:pointer;margin-top:10px" onclick="cdReward(${nr.id})"><div class="m">🎁 أقرب مكافأة</div><b>${esc(nr.name)}</b><div class="vip-bar" style="margin:8px 0"><i style="width:${Math.min(100,Math.round(c.points/nr.cost*100))}%"></i></div><div class="m">باقي ${num(nr.cost-c.points)} نقطة · تفاصيل ‹</div></div>`:okr?`<div class="box hm-rw" role="button" tabindex="0" style="cursor:pointer;margin-top:10px" onclick="cdReward(${okr.id})"><div class="m">🎁 نقاطك تكفي لمكافأة</div><b>${esc(okr.name)}</b><div class="m">تفاصيل واستبدال ‹</div></div>`:"";
 const tierMult=t.mult>1?" · ×"+t.mult:"",lst=C.lastVisit;
-const badges=[act?"دورك الآن":"مستعد للحجز",p.can_claim_birthday?"🎂 هدية الميلاد":"ولاء مستمر","ابدأ التجمّع"],nextGoal=t.next_at?Math.max(0,t.next_at-c.lifetime_points):0;
+const nextGoal=t.next_at?Math.max(0,t.next_at-c.lifetime_points):0;
+let daysSince=null;if(C.lastVisit){const ds=String(C.lastVisit.completed_at||C.lastVisit.day||"").slice(0,10);const d1=ds?new Date(ds+"T00:00:00"):null;if(d1&&!isNaN(d1))daysSince=Math.max(0,Math.round((new Date(bizToday()+"T00:00:00")-d1)/86400000))}
+const chips=[];
+if(daysSince==null)chips.push({t:"أول زيارة ليك لسه · ابدأ",fn:"go('book')"});
+else if(daysSince==0)chips.push({t:"زيارتك النهاردة ✂️",fn:"go('book')"});
+else if(daysSince==1)chips.push({t:"آخر زيارة إمبارح",fn:"C.lastVisit?repeatVisit():go('book')"});
+else chips.push({t:"آخر زيارة من "+num(daysSince)+" يوم",fn:"C.lastVisit?repeatVisit():go('book')"});
+if(t.next_at)chips.push({t:"باقي "+num(nextGoal)+" نقطة للمستوى الجاي",fn:"cdPoints()"});
+else if(c.lifetime_points>0)chips.push({t:"أنت في أعلى مستوى 🏆",fn:"cdTier()"});
+else chips.push({t:"اجمع نقاطك من أول زيارة",fn:"cdPoints()"});
+chips.push(act?{t:"تابع دورك ‹",fn:"go('queue')"}:{t:"احجز دورك ‹",fn:"go('book')"});
 C.hm={c,t};const perks=[["✨","مناسب لك","خدمات مختارة","cdSuggest()"],["🎯","نقاطك",num(c.points),"cdPoints()"],["🚀","المستوى",t.name||"عضو","cdTier()"],["👥","الزيارات",num(c.visits||0),"cdVisits()"]];
 put(`<div class="hm-shell"><div class="hm-head">${avatarHtml(p,58,true)}<div><div class="m">أهلًا بيك</div><h1 style="margin:0">${esc(first||c.name||"")}</h1></div></div>
-<div class="hm-badges">${badges.map(x=>`<span class="hm-badge">${esc(x)}</span>`).join("")}</div>
+<div class="hm-badges">${chips.map(x=>`<button type="button" class="hm-badge" style="cursor:pointer" onclick="${x.fn}">${esc(x.t)}</button>`).join("")}</div>
 ${live||`<div class="box hm-ghost"><div class="m">ما عندك دور حالي.</div><b>إبدأ اليوم بحجز جديد</b></div>`}
 <div class="hm-cta"><button class="btn" onclick="C.b=null;go('book')">احجز دورك</button><button class="btn g" onclick="go('menu')">الخدمات</button></div>
 <a class="hm-catalog" href="/catalog" aria-label="افتح كتالوج القصات"><span>✂ كتالوج القصات والتسريحات والدقن</span><span aria-hidden="true">←</span></a>
