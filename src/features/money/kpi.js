@@ -6,7 +6,7 @@ const KR=[["today","اليوم"],["yesterday","أمس"],["week","7 أيام"],["
 
 const sumOf=(a,f)=>(a||[]).reduce((s,x)=>s+(+f(x)||0),0);
 
-async function loadKpi(){const k=C.kr||"today",[a,b]=rangeR(k),e=new Date(b);e.setDate(e.getDate()-1);const f=ymd(a),t=ymd(e),A=a.toISOString(),B=b.toISOString();let A2=A,B2=B,hasDay=true;try{const{data:bd}=await sb.rpc("business_days_list");const rows=(Array.isArray(bd)?bd:[]).filter(r=>r.day>=f&&r.day<=t&&r.opened_at);if(rows.length){A2=rows.map(r=>new Date(r.opened_at)).sort((x,y)=>x-y)[0].toISOString();const last=rows.slice().sort((x,y)=>x.day<y.day?-1:1).pop();B2=last.closed_at?new Date(last.closed_at).toISOString():new Date().toISOString()}else hasDay=false}catch(e){}
+async function loadKpi(){const k=C.kr||"today",[a,b]=rangeR(k),e=new Date(b);e.setDate(e.getDate()-1);const f=ymd(a),t=ymd(e),A=a.toISOString(),B=b.toISOString();let A2=A,B2=B,hasDay=true;try{const{data:bd}=await sb.rpc("business_days_list");const rows=(Array.isArray(bd)?bd:[]).filter(r=>r.day>=f&&r.day<=t&&r.opened_at);if(rows.length){const prev=(Array.isArray(bd)?bd:[]).filter(r=>r.day<f&&r.closed_at).map(r=>new Date(r.closed_at)).sort((x,y)=>y-x)[0];A2=(prev||rows.map(r=>new Date(r.opened_at)).sort((x,y)=>x-y)[0]).toISOString();const last=rows.slice().sort((x,y)=>x.day<y.day?-1:1).pop();B2=last.closed_at?new Date(last.closed_at).toISOString():new Date().toISOString()}else hasDay=false}catch(e){}
   const[{data:dr,error},{data:st},{data:adv},{data:mv},{data:ex},{data:gp},{data:rd}]=await Promise.all([
     sb.rpc("drawer_range",{p_from:f,p_to:t}),
     sb.from("profiles").select("id,full_name,role").in("role",["barber","assistant","cashier"]).order("full_name"),
