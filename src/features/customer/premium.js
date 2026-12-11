@@ -51,11 +51,10 @@ chips.push(act?{t:"تابع دورك ‹",fn:"go('queue')"}:{t:"احجز دور�
 C.hm={c,t};const perks=[["✨","مناسب لك","خدمات مختارة","cdSuggest()"],["🎯","نقاطك",num(c.points),"cdPoints()"],["🚀","المستوى",t.name||"عضو","cdTier()"],["👥","الزيارات",num(c.visits||0),"cdVisits()"]];
 put(`<div class="hm-shell"><div class="hm-head">${avatarHtml(p,58,true)}<div><div class="m">أهلًا بيك</div><h1 style="margin:0">${esc(first||c.name||"")}</h1></div></div>
 <div class="hm-badges">${chips.map(x=>`<button type="button" class="hm-badge" style="cursor:pointer" onclick="${x.fn}">${esc(x.t)}</button>`).join("")}</div>
-${live||`<div class="box hm-ghost"><div class="m">ما عندك دور حالي.</div><b>إبدأ اليوم بحجز جديد</b></div>`}
 <div class="hm-cta"><button class="btn" onclick="C.b=null;go('book')">احجز دورك</button><button class="btn g" onclick="go('menu')">الخدمات</button></div>
 <a class="hm-catalog" href="/catalog" aria-label="افتح كتالوج القصات"><span>✂ كتالوج القصات والتسريحات والدقن</span><span aria-hidden="true">←</span></a>
 ${rep}
-${fbMode()!="off"?`<button class="btn g" style="width:100%;margin-top:10px" onclick="fbOpen()">💬 تواصل مع الإدارة</button>`:""}<button class="btn g" style="width:100%;margin-top:10px" onclick="lookMine()">✂ ملف اللوك بتاعي</button><button class="btn g" style="width:100%;margin-top:10px" onclick="styleOpen()">💈 اختار شكلك من كتالوج القصات</button><button class="btn g" style="width:100%;margin-top:10px" onclick="wheelOpen()">🎡 عجلة الحظ</button></div>`)};
+${fbMode()!="off"?`<button class="btn g" style="width:100%;margin-top:10px" onclick="fbOpen()">💬 تواصل مع الإدارة</button>`:""}<button class="btn g" style="width:100%;margin-top:10px" onclick="lookMine()">✂ ملف اللوك بتاعي</button><button class="btn g" style="width:100%;margin-top:10px" onclick="wheelOpen()">🎡 عجلة الحظ</button></div>`)};
 
 // صورتي في صفحة الحساب
 function myPhotoBox(p){return `<div class="box" style="display:flex;align-items:center;gap:14px">${avatarHtml(p,64,true)}<div style="flex:1"><b>${esc(p.name||"")}</b><div class="m">اضغط على الصورة لتغييرها</div></div>${p.avatar?`<button class="btn s g" onclick="rmAvatar()">شيل</button>`:""}</div>`}
