@@ -112,7 +112,17 @@ SG.list=function(SV,sel,cur){sel=sel||[];const out=[],seen={};let lastC=null;
 SG.grid=function(SV,sel,cur){sel=sel||[];const rk=c=>{const i=SG.secOrder.indexOf(c);return i<0?99:i};
   const cats=[...new Set(SV.map(x=>x.category||""))].sort((a,b)=>rk(a)-rk(b)||String(a).localeCompare(String(b),"ar"));
   const grp=cats.length>1?cats:[null];
-  const tile=x=>{const on=sel.includes(x.id);return `<button type="button" onclick="tgS(${x.id})" aria-pressed="${on?"true":"false"}" style="display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:50px;padding:5px 7px;border-radius:12px;border:1px solid ${on?"var(--gold2,#c9a35a)":"var(--line,#2a2f3a)"};background:${on?"rgba(201,163,90,.16)":"transparent"};text-align:right;line-height:1.15"><span style="font-size:12px;font-weight:700;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">${esc(SG.label(x))}</span><span style="font-size:11px;opacity:.72">${num(x.price)} ${esc(cur||"")}</span></button>`};
-  return grp.map(c=>{const L=c?SV.filter(x=>(x.category||"")===c):SV;if(!L.length)return"";
-    return `<div style="margin:0 0 6px"><div style="display:flex;align-items:center;gap:6px;margin:4px 2px 5px;font-size:12px;font-weight:800;opacity:.8">${c?`<span>${SG.secIcon[c]||""}</span><span>${esc(c)}</span>`:""}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${L.map(tile).join("")}</div></div>`}).join("")};
+  const PAL=["#c9a35a","#4f9d8b","#8a6fd1","#d1785a","#5a86c9","#b0658f","#6fa84f"];
+  const tile=(x,col)=>{const on=sel.includes(x.id);return `<button type="button" onclick="tgS(${x.id})" aria-pressed="${on?"true":"false"}" style="display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:46px;padding:5px 7px;border-radius:10px;border:1px solid ${on?"var(--gold2,#c9a35a)":"var(--line,#2a2f3a)"};background:${on?"rgba(201,163,90,.16)":"rgba(255,255,255,.03)"};text-align:right;line-height:1.15"><span style="font-size:12px;font-weight:700;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">${esc(SG.label(x))}</span><span style="font-size:11px;opacity:.72">${num(x.price)} ${esc(cur||"")}</span></button>`};
+  return `<div style="display:flex;flex-direction:column;gap:10px">`+grp.map((c,i)=>{const L=c?SV.filter(x=>(x.category||"")===c):SV;if(!L.length)return"";
+    const col=PAL[i%PAL.length];
+    return `<section aria-label="${esc(c||"")}" style="border:1px solid ${col}2e;border-inline-start:3px solid ${col};border-radius:14px;background:${col}0f;padding:3px 7px 7px">
+      <div style="display:flex;align-items:center;gap:6px;padding:1px 1px 5px">
+        <span style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:7px;background:${col}26;font-size:11px;line-height:1">${SG.secIcon[c]||"•"}</span>
+        <b style="font-size:12.5px;font-weight:800;color:${col}">${esc(c||"خدمات")}</b>
+        <span style="flex:1;height:1px;background:${col}33"></span>
+        <span style="font-size:10px;opacity:.5">${num(L.length)}</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px">${L.map(x=>tile(x,col)).join("")}</div>
+    </section>`}).join("")+`</div>`};
 if(typeof window.num!=="function")window.num=function(v){return Math.round(+v||0).toLocaleString("ar-EG")};
