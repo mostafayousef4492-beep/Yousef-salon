@@ -6,20 +6,20 @@ const KR=[["today","اليوم"],["yesterday","أمس"],["week","7 أيام"],["
 
 const sumOf=(a,f)=>(a||[]).reduce((s,x)=>s+(+f(x)||0),0);
 
-async function loadKpi(){const k=C.kr||"today",[a,b]=rangeR(k),e=new Date(b);e.setDate(e.getDate()-1);const f=ymd(a),t=ymd(e),A=a.toISOString(),B=b.toISOString();
+async function loadKpi(){const k=C.kr||"today",[a,b]=rangeR(k),e=new Date(b);e.setDate(e.getDate()-1);const f=ymd(a),t=ymd(e),A=a.toISOString(),B=b.toISOString();let A2=A,B2=B,hasDay=true;try{const{data:bd}=await sb.rpc("business_days_list");const rows=(Array.isArray(bd)?bd:[]).filter(r=>r.day>=f&&r.day<=t&&r.opened_at);if(rows.length){A2=rows.map(r=>new Date(r.opened_at)).sort((x,y)=>x-y)[0].toISOString();const last=rows.slice().sort((x,y)=>x.day<y.day?-1:1).pop();B2=last.closed_at?new Date(last.closed_at).toISOString():new Date().toISOString()}else hasDay=false}catch(e){}
   const[{data:dr,error},{data:st},{data:adv},{data:mv},{data:ex},{data:gp},{data:rd}]=await Promise.all([
     sb.rpc("drawer_range",{p_from:f,p_to:t}),
     sb.from("profiles").select("id,full_name,role").in("role",["barber","assistant","cashier"]).order("full_name"),
-    sb.from("staff_transactions").select("staff_id,amount,note,created_at,profiles(full_name)").eq("kind","advance").gte("created_at",A).lt("created_at",B).order("created_at",{ascending:false}),
+    sb.from("staff_transactions").select("staff_id,amount,note,created_at,profiles(full_name)").eq("kind","advance").gte("created_at",A2).lt("created_at",B2).order("created_at",{ascending:false}),
     sb.from("cash_moves").select("*").eq("kind","withdraw").gte("day",f).lte("day",t).order("day",{ascending:false}),
     sb.from("expenses").select("*").gte("spent_on",f).lte("spent_on",t).order("spent_on",{ascending:false}),
     sb.from("purchases").select("*,suppliers(name),purchase_items(name,qty)").eq("kind","stock").gte("bought_on",f).lte("bought_on",t).order("bought_on",{ascending:false}),
     sb.rpc("report_data",{p_from:A,p_to:B})]);
   if(error)return{error};
   if(dr){dr.expected_cash=+dr.expected_cash-(+dr.opening||0);dr.opening=0}
-  const sums=await Promise.all((st||[]).filter(s=>s.role=="barber").map(s=>sb.rpc("staff_summary",{p_staff:s.id,p_from:A,p_to:B})));
-  const bars=(st||[]).filter(s=>s.role=="barber").map((s,i)=>{const m=sums[i].data?.[0]||{};return{id:s.id,n:s.full_name,sales:+m.sales||0,cuts:+m.cuts||0,comm:+m.commission||0,adv:+m.advances||0,assist:+m.assistant_cuts||0}});
-  return{k,f,t,A,B,dr,adv:adv||[],mv:mv||[],ex:ex||[],gp:gp||[],bars,cogs:+rd?.totals?.cogs||0}}
+  const sums=hasDay?await Promise.all((st||[]).filter(s=>s.role=="barber").map(s=>sb.rpc("staff_summary",{p_staff:s.id,p_from:A2,p_to:B2}))):(st||[]).filter(s=>s.role=="barber").map(()=>({data:null}));
+  const bars=hasDay?(st||[]).filter(s=>s.role=="barber").map((s,i)=>{const m=sums[i].data?.[0]||{};return{id:s.id,n:s.full_name,sales:+m.sales||0,cuts:+m.cuts||0,comm:+m.commission||0,adv:+m.advances||0,assist:+m.assistant_cuts||0}}):[];
+  return{k,f,t,A,B,dr,adv:hasDay?(adv||[]):[],mv:mv||[],ex:ex||[],gp:gp||[],bars,cogs:+rd?.totals?.cogs||0}}
 
 async function showKpi(){const box=$("kpi");if(!box)return;C.kp=await loadKpi();if(!$("kpi"))return;
   if(C.kp.error)return $("kpi").innerHTML=`<p class="m">${esc(C.kp.error.message)} — شغّل patch10.sql في Supabase الأول.</p>`;drawKpi()}
