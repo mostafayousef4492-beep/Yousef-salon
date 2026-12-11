@@ -121,7 +121,6 @@ SG.grid=function(SV,sel,cur){sel=sel||[];const rk=c=>{const i=SG.secOrder.indexO
         <span style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:7px;background:${col}26;font-size:11px;line-height:1">${SG.secIcon[c]||"•"}</span>
         <b style="font-size:12.5px;font-weight:800;color:${col}">${esc(c||"خدمات")}</b>
         <span style="flex:1;height:1px;background:${col}33"></span>
-        <span style="font-size:10px;opacity:.5">${num(L.length)}</span>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px">${L.map(x=>tile(x,col)).join("")}</div>
     </section>`}).join("")+`</div>`};
