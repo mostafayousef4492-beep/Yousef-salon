@@ -19,7 +19,7 @@ async function loadKpi(){const k=C.kr||"today",[a,b]=rangeR(k),e=new Date(b);e.s
   if(dr){dr.expected_cash=+dr.expected_cash-(+dr.opening||0);dr.opening=0}
   const sums=hasDay?await Promise.all((st||[]).filter(s=>s.role=="barber").map(s=>sb.rpc("staff_summary",{p_staff:s.id,p_from:A2,p_to:B2}))):(st||[]).filter(s=>s.role=="barber").map(()=>({data:null}));
   const bars=hasDay?(st||[]).filter(s=>s.role=="barber").map((s,i)=>{const m=sums[i].data?.[0]||{};return{id:s.id,n:s.full_name,sales:+m.sales||0,cuts:+m.cuts||0,comm:+m.commission||0,adv:+m.advances||0,assist:+m.assistant_cuts||0}}):[];
-  return{k,f,t,A,B,dr,adv:hasDay?(adv||[]):[],mv:mv||[],ex:ex||[],gp:gp||[],bars,cogs:+rd?.totals?.cogs||0}}
+  if(!hasDay)return{k,f,t,A,B,dr:{revenue:0,invoices:0,cash_sales:0,card_sales:0,wallet_sales:0,expected_cash:0,opening:0,exp_cash:0,pur_cash:0,sup_cash:0,sal_cash:0,adv_cash:0,moves_out:0,moves_in:0,cafe_cash:0,cafe_card:0,cafe_wallet:0,cafe_exp_cash:0,cafe_pur_cash:0},adv:[],mv:[],ex:[],gp:[],bars,cogs:0};return{k,f,t,A,B,dr,adv:hasDay?(adv||[]):[],mv:mv||[],ex:ex||[],gp:gp||[],bars,cogs:+rd?.totals?.cogs||0}}
 
 async function showKpi(){const box=$("kpi");if(!box)return;C.kp=await loadKpi();if(!$("kpi"))return;
   if(C.kp.error)return $("kpi").innerHTML=`<p class="m">${esc(C.kp.error.message)} — شغّل patch10.sql في Supabase الأول.</p>`;drawKpi()}
