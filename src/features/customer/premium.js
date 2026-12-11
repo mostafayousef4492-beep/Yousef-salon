@@ -37,17 +37,14 @@ const bday=!p.birthday_enabled?"":p.can_claim_birthday?`<div class="box hm-gift"
 C.rws={};C.lc=c;(rws||[]).forEach(x=>C.rws[x.id]=x);const RW=(rws||[]).slice().sort((a,b)=>a.cost-b.cost),nr=RW.find(x=>x.cost>c.points)||null,okr=!nr&&RW.length?RW[RW.length-1]:null,
 nextRw=nr?`<div class="box hm-rw" role="button" tabindex="0" style="cursor:pointer;margin-top:10px" onclick="cdReward(${nr.id})"><div class="m">🎁 أقرب مكافأة</div><b>${esc(nr.name)}</b><div class="vip-bar" style="margin:8px 0"><i style="width:${Math.min(100,Math.round(c.points/nr.cost*100))}%"></i></div><div class="m">باقي ${num(nr.cost-c.points)} نقطة · تفاصيل ‹</div></div>`:okr?`<div class="box hm-rw" role="button" tabindex="0" style="cursor:pointer;margin-top:10px" onclick="cdReward(${okr.id})"><div class="m">🎁 نقاطك تكفي لمكافأة</div><b>${esc(okr.name)}</b><div class="m">تفاصيل واستبدال ‹</div></div>`:"";
 const tierMult=t.mult>1?" · ×"+t.mult:"",lst=C.lastVisit;
-const badges=[act?"دورك الآن":"مستعد للحجز",p.can_claim_birthday?"🎂 هدية الميلاد":"ولاء مستمر",c.points>0?"نقاط "+num(c.points):"ابدأ التجمّع"],nextGoal=t.next_at?Math.max(0,t.next_at-c.lifetime_points):0;
+const badges=[act?"دورك الآن":"مستعد للحجز",p.can_claim_birthday?"🎂 هدية الميلاد":"ولاء مستمر","ابدأ التجمّع"],nextGoal=t.next_at?Math.max(0,t.next_at-c.lifetime_points):0;
 C.hm={c,t};const perks=[["✨","مناسب لك","خدمات مختارة","cdSuggest()"],["🎯","نقاطك",num(c.points),"cdPoints()"],["🚀","المستوى",t.name||"عضو","cdTier()"],["👥","الزيارات",num(c.visits||0),"cdVisits()"]];
 put(`<div class="hm-shell"><div class="hm-head">${avatarHtml(p,58,true)}<div><div class="m">أهلًا بيك</div><h1 style="margin:0">${esc(first||c.name||"")}</h1></div></div>
 <div class="hm-badges">${badges.map(x=>`<span class="hm-badge">${esc(x)}</span>`).join("")}</div>
 ${live||`<div class="box hm-ghost"><div class="m">ما عندك دور حالي.</div><b>إبدأ اليوم بحجز جديد</b></div>`}
-<div class="vip" role="button" tabindex="0" onclick="go('loy')"><div class="vip-top"><span class="vip-brand">${esc(g.salon_name)}</span><span class="vip-tier">${esc(t.name||"عضو")}${tierMult}</span></div><div class="vip-pts">${num(c.lifetime_points||0)}<small>نقطة</small></div><div class="vip-bar"><i style="width:${pct}%"></i></div><div class="vip-foot"><span>المرحلة الحالية</span><span>${t.next_at?num(nextGoal)+" نقطة لغاية التالي":"أعلى مستوى"}</span></div></div>
-<div class="hm-grid">${perks.map(x=>`<div class="box hm-mini" role="button" tabindex="0" style="cursor:pointer" onclick="${x[3]}"><div class="hm-mini-ico">${x[0]}</div><div class="m">${esc(x[1])}</div><b>${esc(x[2])}</b></div>`).join("")}</div>
-${nextRw}<div class="hm-cta"><button class="btn" onclick="C.b=null;go('book')">احجز دورك</button><button class="btn g" onclick="go('loy')">نقاطي</button><button class="btn g" onclick="go('menu')">الخدمات</button></div>
+<div class="hm-cta"><button class="btn" onclick="C.b=null;go('book')">احجز دورك</button><button class="btn g" onclick="go('menu')">الخدمات</button></div>
 <a class="hm-catalog" href="/catalog" aria-label="افتح كتالوج القصات"><span>✂ كتالوج القصات والتسريحات والدقن</span><span aria-hidden="true">←</span></a>
-${bday}${rep}
-<div class="hm-note box"><div class="m">مركز الولاء</div><b>تجمّع ${num(c.lifetime_points||0)} نقطة</b><div class="m">${nextGoal>0?"متبقي لك "+num(nextGoal)+" نقطة للوصول للمستوى التالي.":"أنت وصلت لأعلى مستوى الحالي."}</div><div class="hm-note-actions"><button class="btn s g" onclick="go('loy')">تفاصيل المكافآت</button><button class="btn s g" onclick="go('loy')">دعوة صديق</button></div></div>
+${rep}
 ${fbMode()!="off"?`<button class="btn g" style="width:100%;margin-top:10px" onclick="fbOpen()">💬 تواصل مع الإدارة</button>`:""}<button class="btn g" style="width:100%;margin-top:10px" onclick="lookMine()">✂ ملف اللوك بتاعي</button><button class="btn g" style="width:100%;margin-top:10px" onclick="styleOpen()">💈 اختار شكلك من كتالوج القصات</button><button class="btn g" style="width:100%;margin-top:10px" onclick="wheelOpen()">🎡 عجلة الحظ</button></div>`)};
 
 // صورتي في صفحة الحساب
@@ -67,7 +64,6 @@ if(data){try{localStorage.setItem("fb_sec",JSON.stringify([data,...fbSecs()].sli
 svcClose();okFlash("وصلت رسالتك 🙏",a?"اتبعتت من غير اسم. هتلاقي رد الإدارة هنا في «رأيك يهمنا»":"شكرًا إنك شاركتنا رأيك")}
 
 // كارت متابعة السوشيال في الرئيسية (بيتعرّف في customer.js)
-(()=>{const q=V.hm;if(!q)return;V.hm=async()=>{await q();socFill()}})();
 
 /* features/customer/vip-perk.js — مكافأة VIP الشهرية: خدمة مجانية بعد عدد زيارات في الشهر */
 /* الفشل الآمن: أي خطأ أو شكل غريب في الرد = الكارت مايظهرش خالص، والصفحة زي ما هي */
