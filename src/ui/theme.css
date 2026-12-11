@@ -317,3 +317,7 @@ p.m.empty{border-color:var(--line);background:transparent}
 @media(max-width:420px){.hm-tools{flex-basis:100%}.hm-n{font-size:26px}.hm-big{font-size:32px}}
 .hm-more{margin-top:2px}.hm-more summary{cursor:pointer;list-style:none;padding:8px 2px 12px;color:var(--gold2);font-weight:600;font-size:14px}
 .hm-more summary::-webkit-details-marker{display:none}.hm-more[open] summary{display:none}
+
+/* ===== خلفية باربر شوب: نمط أدوات حلاقة خفيف ورا المحتوى (SVG واحد، خفيف، ومش بيلفت) ===== */
+body{background-image:url("/bg-barber.svg"),radial-gradient(900px 420px at 50% -8%,rgba(201,162,75,.07),transparent 65%);background-repeat:repeat,no-repeat;background-size:300px 300px,auto;background-attachment:fixed,fixed}
+:root[data-theme="light"] body{background-image:url("/bg-barber-light.svg"),radial-gradient(900px 420px at 50% -8%,rgba(201,162,75,.10),transparent 65%);background-repeat:repeat,no-repeat;background-size:300px 300px,auto;background-attachment:fixed,fixed}
