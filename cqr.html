@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
 <title>باركود الزبون</title>
 <link rel="icon" type="image/png" href="/icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
@@ -32,14 +33,18 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const code=(new URLSearchParams(location.search).get("code")||"").trim().toUpperCase();
 (async()=>{
   const o=document.getElementById("o");
-  if(!code){o.textContent="مفيش كود في الرابط";return}
+  if(!/^[A-HJ-NP-Z2-9]{6}$/.test(code)){o.textContent="الكود في الرابط مش صحيح";return}
+  const {data:auth}=await sb.auth.getSession();
+  if(!auth?.session){o.textContent="افتح الشاشة من حساب موظف";return}
   const{data,error}=await sb.rpc("look_by_code",{p_key:code});
   if(error){o.textContent=/غير مصرح/.test(error.message)?"افتح الشاشة من حساب موظف":"مش قادر أجيب الزبون: "+error.message;return}
   if(!data||!data.customer){o.textContent="مفيش زبون بالكود ده";return}
   const c=data.customer;
   o.className="card";
   o.innerHTML=`<div class="nm">${esc(c.name||"")}</div><div class="lbl">صالون أبو يوسف · كود الزبون</div><div class="q" id="q"></div><div class="cd">${esc(c.code||code)}</div><div class="lbl">امسح الباركود أو اكتب الكود على شاشة الصالون</div><button class="b" onclick="window.print()">طباعة</button>`;
-  new QRCode(document.getElementById("q"),{text:String(c.code||code),width:220,height:220,correctLevel:QRCode.CorrectLevel.M});
+  const target=new URL("/tablet",location.origin);
+  target.searchParams.set("code",String(c.code||code));
+  new QRCode(document.getElementById("q"),{text:target.href,width:220,height:220,correctLevel:QRCode.CorrectLevel.M});
 })();
 </script>
 </body>
