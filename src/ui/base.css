@@ -138,7 +138,6 @@ nav button.on::after{content:"";position:absolute;bottom:2px;width:4px;height:4p
 .vip::after{content:"";position:absolute;width:260px;height:260px;left:-80px;top:-120px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.35),transparent 65%)}
 .vip>*{position:relative;z-index:1}
 .vip-top{display:flex;justify-content:space-between;align-items:center}
-.vip-brand{font-family:var(--display);font-size:20px;font-weight:700}
 .vip-tier{font-size:12px;font-weight:700;padding:3px 12px;border-radius:999px;background:rgba(26,20,6,.88);color:var(--gold2)}
 .vip-pts{font-family:var(--display);font-size:64px;font-weight:700;line-height:1.1;margin:18px 0 8px}
 .vip-pts small{font-family:var(--sans);font-size:14px;font-weight:600;margin-right:8px;opacity:.75}
