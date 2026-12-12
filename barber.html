@@ -79,14 +79,39 @@ async function load(){if(!S.me||S.w.open)return;
   try{const{data:ch}=await sb.rpc("barber_challenges");S.ch=Array.isArray(ch)?ch:[]}catch(e){S.ch=[]}
   try{const{data:pr}=await sb.rpc("challenge_present");S.chOn=!!(pr&&pr.on);S.chL=(pr&&pr.list)||[]}catch(e){S.chOn=false;S.chL=[]}
   try{const{data:tk,error:te}=await sb.rpc("staff_ch_me");S.tk=te?null:tk}catch(e){S.tk=null}
+  await lookLoad([cur,nx].filter(Boolean).map(a=>a.id));
   draw(cur,nx,q)}
 
 function draw(cur,nx,q){drawMain(cur,nx,q);tkBox();wkBox();unpBox();chBox()}
 function drawMain(cur,nx,q){const cd=a=>esc(a.ticket_code||"#"+a.ticket_no);
   $("app").innerHTML=`<div class="bar"><b class="big">${esc(S.me.full_name)}</b><button class="btn g" style="font-size:18px;padding:10px 16px" onclick="logout()">خروج</button></div>
-<div class="box"><div class="m">على الكرسي دلوقتي</div>${cur?`<div class="big">${esc(cur.customer_name||"عميل")} <span class="tag">${cd(cur)}</span></div><div class="m">${esc(cur.services||"")}</div>${S.bill[cur.id]&&S.bill[cur.id].total!=null?`<div class="m">الحساب: <b>${nf(S.bill[cur.id].total)} ج</b></div>`:""}<button class="btn ok" onclick="act('finish_ticket',${cur.id})">خلّصت الخدمة</button><div class="row">${wa(cur,"thx")}</div>`:`<div class="m">مفيش حد على الكرسي</div>`}</div>
+<div class="box"><div class="m">على الكرسي دلوقتي</div>${cur?`<div class="big">${esc(cur.customer_name||"عميل")} <span class="tag">${cd(cur)}</span></div><div class="m">${esc(cur.services||"")}</div>${S.bill[cur.id]&&S.bill[cur.id].total!=null?`<div class="m">الحساب: <b>${nf(S.bill[cur.id].total)} ج</b></div>`:""}<button class="btn ok" onclick="act('finish_ticket',${cur.id})">خلّصت الخدمة</button><div class="row">${wa(cur,"thx")}</div>`:`<div class="m">مفيش حد على الكرسي</div>`}</div>${cur?lookCard(cur.id):""}
 <div class="box"><div class="m">العميل الجاي${q.length>1?" · و"+nf(q.length-1)+" كمان مستنيين":""}</div>${nx?`<div class="big">${esc(nx.customer_name||"عميل")} <span class="tag">${cd(nx)}</span></div><div class="m">${esc(nx.services||"")} · ${nx.status=="checked_in"?"حاضر وبينتظر":nx.called?"اتنادى"+(nx.call_count>1?" ×"+nx.call_count:"")+(nx.eta=="on_way"?" (في الطريق)":""):"لسه ما اتنادش"}</div>
-<div class="row">${nx.status=="upcoming"?`<button class="btn" onclick="act('call_ticket',${nx.id})">${nx.called?"إعادة نداء":"نادِ عليه"}</button>`:""}${nx.status=="upcoming"&&nx.called?`<button class="btn g" onclick="act('confirm_arrival',${nx.id})">وصل</button>`:""}${nx.status=="checked_in"?`<button class="btn ok" ${cur?"disabled":""} onclick="act('start_service',${nx.id})">ابدأ الخدمة</button>`:""}</div><div class="row">${wa(nx,"now")}${nx.status=="upcoming"?wa(nx,"soon"):""}</div>${cur&&nx.status=="checked_in"?`<div class="m">خلّص اللي على الكرسي الأول</div>`:""}`:`<div class="m">مفيش حد في الانتظار</div>`}</div>`}
+<div class="row">${nx.status=="upcoming"?`<button class="btn" onclick="act('call_ticket',${nx.id})">${nx.called?"إعادة نداء":"نادِ عليه"}</button>`:""}${nx.status=="upcoming"&&nx.called?`<button class="btn g" onclick="act('confirm_arrival',${nx.id})">وصل</button>`:""}${nx.status=="checked_in"?`<button class="btn ok" ${cur?"disabled":""} onclick="act('start_service',${nx.id})">ابدأ الخدمة</button>`:""}</div><div class="row">${wa(nx,"now")}${nx.status=="upcoming"?wa(nx,"soon"):""}</div>${cur&&nx.status=="checked_in"?`<div class="m">خلّص اللي على الكرسي الأول</div>`:""}`:`<div class="m">مفيش حد في الانتظار</div>`}</div>${nx?lookMini(nx.id):""}`}
+
+// ✂ ملف اللوك: يظهر للحلاق أول ما الزبون يقعد (الماكينة، التدريج، الدقن، والملاحظات — ومنها الحساسية)
+const LK_ROWS=[["clipper","الماكينة"],["grade","التدريج"],["beard_style","الدقن"],["last_cut","آخر قصة"],["wish_style","الشكل اللي اختاره"]];
+const LK_WARN=/حساسي|تحسس|جلد|قشرة|بهاق|جرح|التهاب|صدفي|فطري|أكزيما|اكزيما/;
+async function lookLoad(ids){const key=ids.join(",");if(S.lookKey===key)return;S.lookKey=key;const keep={};
+  for(const id of ids){try{const{data}=await sb.rpc("look_for_ticket",{p_appt:id});keep[id]=data||{}}catch(e){keep[id]={}}}
+  S.look=keep}
+function lkHas(l){return !!l&&(LK_ROWS.some(f=>l[f[0]])||!!(l.notes||"").trim())}
+function lkRows(l){return LK_ROWS.filter(f=>l[f[0]]).map(f=>`<div class="row" style="align-items:center"><div class="m" style="flex:0 0 90px">${f[1]}</div><div style="flex:1;font-size:24px;font-weight:700">${esc(l[f[0]])}</div></div>`).join("")}
+function lookCard(id){const l=(S.look||{})[id]||{},notes=(l.notes||"").trim(),warn=LK_WARN.test(notes);
+  if(!lkHas(l))return `<div class="box" style="border:1px dashed #2a2f3a"><div class="m">✂ ملف اللوك</div><div class="m">لسه مفيش حاجة مسجّلة عن الزبون ده. سجّلها دلوقتي وتفضل معاه كل زيارة.</div><button class="btn g" onclick="lookEdit(${id})">سجّل لوكه ✂</button></div>`;
+  return `<div class="box" style="border:2px solid ${warn?"var(--red)":"var(--gold)"}"><div class="m">✂ لوك الزبون</div>${warn?`<div style="font-size:24px;font-weight:700;color:#ff8a80">⚠ خد بالك: في حساسية أو ملاحظة مهمة</div>`:""}${lkRows(l)}${notes?`<div class="box" style="background:#0f1218"><div class="m">ملاحظات</div><div style="font-size:22px;white-space:pre-wrap">${esc(notes)}</div></div>`:""}<button class="btn g" onclick="lookEdit(${id})">تعديل اللوك</button></div>`}
+function lookMini(id){const l=(S.look||{})[id]||{};if(!lkHas(l))return"";const bits=LK_ROWS.filter(f=>l[f[0]]).map(f=>f[1]+": "+esc(l[f[0]]));const notes=(l.notes||"").trim();
+  return `<div class="box" style="background:#0f1218"><div class="m">✂ لوك اللي جاي${LK_WARN.test(notes)?` · <b style="color:#ff8a80">⚠ حساسية</b>`:""}</div><div class="m" style="font-size:19px">${bits.join(" · ")||"—"}</div>${notes?`<div style="font-size:19px;white-space:pre-wrap">${esc(notes)}</div>`:""}</div>`}
+function lookEdit(id){touch();const l=(S.look||{})[id]||{};const old=document.getElementById("lkov");if(old)old.remove();const d=document.createElement("div");d.id="lkov";
+  d.style.cssText="position:fixed;inset:0;z-index:999;background:#0B0D12;padding:18px;overflow:auto;display:flex;flex-direction:column;gap:10px";
+  d.innerHTML=`<div class="bar"><b class="big">لوك الزبون</b><button class="btn g" style="font-size:18px;padding:10px 16px" onclick="document.getElementById('lkov').remove()">إلغاء</button></div>
+  ${[["clipper","رقم الماكينة"],["grade","درجات التدريج"],["beard_style","شكل الدقن"]].map(([k,lbl])=>`<label class="m">${lbl}</label><input id="lk_${k}" value="${esc(l[k]||"")}">`).join("")}
+  <label class="m">ملاحظات (حساسية، اللي بيحبه، أي تحذير)</label><textarea id="lk_notes" rows="4" style="font:600 22px 'IBM Plex Sans Arabic',system-ui;padding:14px;border-radius:14px;border:2px solid #2a2f3a;background:#0f1218;color:var(--fg)">${esc(l.notes||"")}</textarea>
+  <button class="btn ok" onclick="lookSave(${id})">حفظ اللوك</button>`;
+  document.body.appendChild(d)}
+async function lookSave(id){touch();const g=k=>((document.getElementById("lk_"+k)||{}).value||"").trim();const l=(S.look||{})[id]||{};
+  const{error}=await sb.rpc("look_save_for_ticket",{p_appt:id,p_last_cut:l.last_cut||"",p_clipper:g("clipper"),p_grade:g("grade"),p_beard:g("beard_style"),p_notes:g("notes")});
+  if(error)return toast(error.message);const ov=document.getElementById("lkov");if(ov)ov.remove();S.lookKey=null;toast("اتحفظ اللوك ✓");load()}
 
 // مهامي النهارده (بتظهر بعد تسجيل الحضور) — المدير أو الكاشير بيأكّدها
 function tkBox(){const d=S.tk;if(!d||!d.tasks_on||off("daily_tasks_on"))return;const L=d.list||[];if(!L.length)return;

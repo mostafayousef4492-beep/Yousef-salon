@@ -22,10 +22,17 @@ h1{font:700 48px/1.1 Amiri,serif;margin:0 0 18px;text-align:center;color:var(--g
 .nx{display:flex;justify-content:space-between;font-size:24px;padding:6px 0;border-top:1px solid #2a2f3a}
 .nx .called{color:var(--gold)}
 .e{text-align:center;color:var(--mut);font-size:28px;margin-top:40px}
+#hero{max-width:1100px;margin:0 auto 18px;background:linear-gradient(180deg,#161a22,#0f1218);border:2px solid var(--gold);border-radius:22px;padding:16px 24px;text-align:center}
+#hero.empty{border-color:#2a2f3a}
+#hero .hl{color:var(--mut);font-size:22px}
+#hero .hn{font-size:54px;font-weight:700;color:var(--gold);line-height:1.15}
+#hero .hb{color:var(--mut);font-size:22px}
+#hero .hc{margin-top:8px;color:var(--ok);font-size:26px;font-weight:700}
 </style>
 </head>
 <body>
 <h1 id="bn">الدور الحالي</h1>
+<div id="hero"></div>
 <div id="g"><div class="e">جاري التحميل...</div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="/config.js"></script>
@@ -39,10 +46,15 @@ async function load(){
   const{data,error}=await sb.rpc("public_board");
   if(error)return;
   const L=data||[];
+  const all=[];L.forEach(b=>(b.next||[]).forEach(x=>all.push({no:x.no,called:x.called,barber:b.barber})));
+  const nx=all.filter(x=>!x.called).sort((a,b)=>(a.no||0)-(b.no||0))[0],cl=all.filter(x=>x.called)[0];
+  const tot=L.reduce((s,b)=>s+(b.waiting||0),0);
+  $("hero").className=nx?"":"empty";
+  $("hero").innerHTML=nx?`<div class="hl">الدور الجاي</div><div class="hn">رقم ${nf(nx.no)}</div><div class="hb">${esc(nx.barber)}${tot>1?` · ${nf(tot)} مستني`:""}</div>${cl?`<div class="hc">🔔 بينادي دلوقتي: رقم ${nf(cl.no)} — ${esc(cl.barber)}</div>`:""}`:`<div class="hb">مفيش حد مستني دلوقتي</div>`;
   $("g").innerHTML=L.length?L.map(b=>`<div class="c"><div class="bn">${esc(b.barber)}</div>
-<div class="now ${b.current?"on":""}"><div class="l">على الكرسي دلوقتي</div><div class="v">${b.current?esc(b.current.name)+" · "+nf(b.current.no):"—"}</div></div>
+<div class="now ${b.current?"on":""}"><div class="l">على الكرسي دلوقتي</div><div class="v">${b.current?"رقم "+nf(b.current.no):"—"}</div></div>
 <div class="l" style="margin-bottom:4px">الدور الجاي ${b.waiting?"("+nf(b.waiting)+" مستني)":""}</div>
-${(b.next||[]).length?b.next.map(x=>`<div class="nx"><span class="${x.called?"called":""}">${esc(x.name)}${x.called?" 🔔":""}</span><span>${nf(x.no)}</span></div>`).join(""):`<div class="l">مفيش حد مستني</div>`}</div>`).join(""):`<div class="e">مفيش حلاقين النهارده</div>`}
+${(b.next||[]).length?b.next.map(x=>`<div class="nx"><span class="${x.called?"called":""}">رقم ${nf(x.no)}${x.called?" 🔔":""}</span><span>${x.called?"بينادي":"مستني"}</span></div>`).join(""):`<div class="l">مفيش حد مستني</div>`}</div>`).join(""):`<div class="e">مفيش حلاقين النهارده</div>`}
 load();setInterval(load,5000);
 </script>
 </body>
