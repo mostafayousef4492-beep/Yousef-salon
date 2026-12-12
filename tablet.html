@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
 <title>شاشة الصالون</title>
 <link rel="icon" type="image/png" href="/icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -170,11 +171,40 @@ async function boot(){
   var s=await sb.auth.getSession();
   var session=s.data? s.data.session : null;
   if(!session){$("who").textContent="";$("lo").style.display="none";return show("v-login")}
-  var who="";
-  try{var p=await sb.from("profiles").select("full_name,role").eq("id",session.user.id).maybeSingle();if(p.data)who=p.data.full_name||""}catch(e){}
-  $("who").textContent=who;$("lo").style.display="block";
+  var profile=null;
+  try{var p=await sb.from("profiles").select("full_name,role").eq("id",session.user.id).maybeSingle();if(!p.error)profile=p.data}catch(e){}
+  if(!profile||!["owner","manager","cashier","barber"].includes(profile.role)){
+    $("who").textContent="";$("lo").style.display="none";show("v-login");
+    return msg("lmsg","سجّل دخول بحساب موظف عشان تفتح ملف الزبون");
+  }
+  $("lmsg").textContent="";$("pw").value="";
+  $("who").textContent=profile.full_name||"";$("lo").style.display="block";
   if(!("BarcodeDetector" in window))$("scanBtn").style.display="none";
+  const target=new URL(location.href);
+  const code=customerQR(target.searchParams.get("code"));
+  if(target.searchParams.has("code")){
+    target.searchParams.delete("code");
+    history.replaceState(history.state,"",target);
+    openCode("code");
+    if(!code)return msg("msg","الكود في الرابط مش صحيح. اكتبه يدويًا أو امسح الباركود تاني.");
+    $("key").value=code;
+    return lookup();
+  }
   show("v-home");
+}
+
+function customerQR(value){
+  const code=String(value||"").trim().toUpperCase();
+  return /^[A-HJ-NP-Z2-9]{6}$/.test(code)?code:"";
+}
+function scannedCustomerCode(value){
+  const plain=customerQR(value);
+  if(plain)return plain; // كروت قديمة فيها الكود بس
+  try{
+    const url=new URL(value);
+    if(url.origin===location.origin&&url.pathname==="/tablet")return customerQR(url.searchParams.get("code"));
+  }catch(e){}
+  return "";
 }
 
 async function lookup(){
@@ -251,7 +281,7 @@ async function scan(){
     const det=new BarcodeDetector({formats:["qr_code","code_128","code_39","ean_13"]});
     const loop=async()=>{
       if(!stream)return;
-      try{const codes=await det.detect($("v"));if(codes&&codes.length){const t=codes[0].rawValue||"";scanStop();$("key").value=String(t).trim();lookup();return}}catch(e){}
+      try{const codes=await det.detect($("v"));if(codes&&codes.length){const t=codes.map(c=>scannedCustomerCode(c.rawValue)).find(Boolean);scanStop();if(!t)return msg("msg","ده مش باركود زبون. جرّب تاني أو اكتب الكود.");$("key").value=t;lookup();return}}catch(e){}
       raf=requestAnimationFrame(loop);
     };
     raf=requestAnimationFrame(loop);
