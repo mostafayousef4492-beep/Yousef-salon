@@ -18,12 +18,14 @@ main{flex:1;position:relative;overflow:hidden}
 .view{position:absolute;inset:0;display:none;flex-direction:column;padding:14px 18px 18px;overflow:auto}
 .view.on{display:flex}
 #v-home{overflow:hidden}
-.tiles{flex:1;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:1fr;gap:14px}
+.tiles{flex:1;display:grid;grid-template-columns:repeat(12,1fr);grid-auto-rows:1fr;gap:14px}
+.tile{grid-column:span 3}
+.tile:nth-child(n+5){grid-column:span 4}
 .tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#141821;border:1px solid #232833;border-radius:20px;color:#F2EEE4;font:700 20px/1.2 "IBM Plex Sans Arabic",system-ui;cursor:pointer;padding:10px;text-align:center}
 .tile .ic{font-size:38px;line-height:1}
 .tile:active{background:#1b2130;border-color:#c9a24a}
-@media(max-width:900px){.tiles{grid-template-columns:repeat(2,1fr)}.tile{font-size:17px}.tile .ic{font-size:30px}}
-@media(orientation:portrait){.tiles{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:900px){.tiles{grid-template-columns:repeat(2,1fr)}.tile,.tile:nth-child(n+5){grid-column:span 1;font-size:17px}.tile .ic{font-size:30px}}
+@media(orientation:portrait){.tiles{grid-template-columns:repeat(2,1fr)}.tile,.tile:nth-child(n+5){grid-column:span 1}}
 .bar{display:flex;align-items:center;gap:12px;margin-bottom:12px;flex:0 0 auto}
 .bar h2{margin:0;font-size:22px}
 .back{background:#232833;border:1px solid #333c4b;color:#F2EEE4;border-radius:12px;padding:12px 18px;font:700 16px "IBM Plex Sans Arabic";cursor:pointer}
